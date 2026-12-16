@@ -1,20 +1,22 @@
 # Remote administration from a phone
 
-**Public review copy · Revision 3 · MeshCentral on Windows**
+**Public review copy · Revision 4 · MeshCentral on Windows**
 
 > This proposal is for design review only. Identifying details, machine inventory, local service ports and operational history have been removed. See [Next review](#next-review) for the questions to address.
+>
+> **Revision 4** adds one reviewer's source-level findings, labelled **Rev 4**. They are proposals only. None of them is approved, and no test has run.
 
 | Question | Answer |
 | --- | --- |
-| What is the verdict? | **REVISE** the design before deployment. Ready for independent review. |
+| What is the verdict? | **REVISE** the design before deployment. Rev 4 proposals are ready for a second independent review. |
 | What is approved? | D0 is complete. All other decisions remain open. |
-| What is running? | Rev 2 recorded no remote administration stack installed. This review made no deployment changes. No acceptance test has run. |
+| What is running? | Rev 2 recorded no remote administration stack installed. Neither later review made deployment changes. No acceptance test has run. |
 | Who decides? | Only the project owner approves changes. Reviewers can recommend changes and request evidence. |
 | What should the next reviewer do? | Read [the findings](#review-findings), challenge [the proposed connections](#connection-design) and return [a verdict](#next-review). No installation or system changes. |
 
-**Recommendation.** Keep MeshCentral and its agent on the same Windows PC. Allow one phone to reach the web interface through a private VPN. Create the sole admin account locally, prove that other devices are excluded, then open the phone route. Start with Windows service recovery and add a watchdog only for failures the simpler setup misses.
+**Recommendation.** Keep MeshCentral and its agent on the same Windows PC. Allow one phone to reach the web interface through a private VPN. Create the sole admin account locally, prove that other devices are excluded, then open the phone route. Start with Windows service recovery and add a watchdog only for failures the simpler setup misses. Turn off MeshCentral's default extra listeners before the first start (M7).
 
-**Decide D2 first.** The original brief favoured avoiding proprietary software. Tailscale operates a proprietary coordination service and its standard Windows graphical client includes closed-source code. Headscale replaces the coordination service only. If the requirement covers all newly added components, evaluate WireGuard first. If the owner accepts the exception, test the Tailscale design below. The choice affects the phone instructions, certificates, access rules and recovery procedure. [Tailscale’s licensing breakdown][ts-open] · [WireGuard client repositories][wg-code]
+**Decide D2 first.** The original brief favoured avoiding proprietary software. Tailscale operates a proprietary coordination service and its standard Windows graphical client includes closed-source code. Headscale replaces the coordination service only. If the requirement covers all newly added components, evaluate WireGuard first. If the owner accepts the exception, test the Tailscale design below. The choice affects the phone instructions, certificates, access rules and recovery procedure. **Rev 4:** two more factors separate the options. Only the Tailscale option has a revocation point outside the PC (M8), and only it falls back to HTTPS when a network blocks UDP (S5). [Tailscale’s licensing breakdown][ts-open] · [WireGuard client repositories][wg-code]
 
 **How to use this revision.** This review copy combines the project and phone guides. The older commands, configuration and phone policy rely on different network assumptions. Leave them archived. The implementation draft should include only the commands for the chosen design, with a verification and rollback step for each change.
 
@@ -32,22 +34,27 @@ The owner wants to control the Windows desktop, use a terminal, transfer files a
 
 ## Review findings
 
-**must_fix** · All six findings are open. The next reviewer can accept a design correction while its test remains pending.
+**must_fix** · All eight findings are open. The next reviewer can accept a design correction while its test remains pending. **Rev 4** text is a proposal from one reviewer. Its sources are listed under [Rev 4 source evidence](#rev-4-source-evidence).
 
 | ID | Rev 2 finding and consequence | Proposed change and proof |
 | --- | --- | --- |
-| M1 | Phase 3 starts Node in step 4 and creates the administrator in step 5. The install root and firewall are locked down in steps 8–9. If broad Node rules exist, the draft relies on application filtering before anyone has tested it. The first account receives admin rights. [First account][mc-start] | Lock both application and operations directories and restrict traffic before first start. Keep the service on loopback and the phone route off until enrolment, MFA and sign-up closure pass. **T01–T03** |
-| M2 | The phone grant can coexist with an older allow-all rule. Those permissions add together. A failed connection from a device outside the VPN says nothing about a second authorised VPN member. [Grant evaluation][ts-grants] | Review the complete policy before joining the PC. Prove that only the phone can reach TCP 443. Test another device under the same owner, both address families and protected local apps. **T04–T06** |
-| M3 | D6 offers three TLS designs but the firewall, local agent and health check assume the same HTTPS listener on port 443. A proxy can make remote requests look local. An HTTP backend cannot accept a direct encrypted agent connection. [MeshCentral proxy guidance][mc-guide] | Specify one browser route, one agent route and the actual protocol of each probe. Require a separate, unproxied agent path and verify certificate renewal. **T02, T05, T07, T08** |
-| M4 | Phase 3 expects a generated installer to equal a raw executable under `node_modules`. Current MeshCentral releases use a manifest, downloaded binaries and a separate Windows signing step. A valid signed copy can differ. [Agent downloads][mc-agents] | Verify the original release asset against its pinned manifest, then establish how the locally served installer was produced. Stop on an unexplained difference or a security block. **T01, T08** |
-| M5 | The proposed watchdog reverses an intentional VPN disconnect. The emergency script drops the VPN before it launches the final stop, so it may cut off its own shell. A maintenance file cannot suppress every other recovery mechanism. | Make a deliberate stop take priority. Provide independent local containment, bound retries and test with an existing session, a new connection and a reboot. **T09–T13** |
-| M6 | Phase 10 backs up only `meshcentral-data` and starts a second copy of the real server on a different port on the live PC. A new port does not isolate identity, log paths or network access. [Backup scope][mc-guide] | Move the first encrypted snapshot ahead of phone exposure. Include `meshcentral-files` and test recovery in an isolated environment with no route to production. **T14–T15** |
+| M1 | Phase 3 starts Node in step 4 and creates the administrator in step 5. The install root and firewall are locked down in steps 8–9. If broad Node rules exist, the draft relies on application filtering before anyone has tested it. The first account receives admin rights. [First account][mc-start] | Lock both application and operations directories and restrict traffic before first start. Keep the service on loopback and the phone route off until enrolment, MFA and sign-up closure pass. **Rev 4:** 1.3.2 accepts `--createaccount`, `--pass` and `--adminaccount`, so the sole administrator can exist before the web listener first starts. Use a throwaway password, because it lands in shell history, and change it at the first local sign-in before enrolling TOTP. **T01–T03** |
+| M2 | The phone grant can coexist with an older allow-all rule. Those permissions add together. A failed connection from a device outside the VPN says nothing about a second authorised VPN member. [Grant evaluation][ts-grants] | Review the complete policy before joining the PC. Prove that only the phone can reach TCP 443. Test another device under the same owner, both address families and protected local apps. **Rev 4:** once M3's address check passes, add MeshCentral `userAllowedIP` with loopback and the phone's two tailnet addresses, so a wrongly widened policy still meets a refusal. **T04–T06** |
+| M3 | D6 offers three TLS designs but the firewall, local agent and health check assume the same HTTPS listener on port 443. A proxy can make remote requests look local. An HTTP backend cannot accept a direct encrypted agent connection. [MeshCentral proxy guidance][mc-guide] | Specify one browser route, one agent route and the actual protocol of each probe. Require a separate, unproxied agent path and verify certificate renewal. **Rev 4:** 1.3.2 accepts agents on the web listener as well as on the agent-only port. Under `tlsOffload` the agent-only port defaults to plain HTTP, and installers target the public name unless `agentAliasDNS` is set. Use the [candidate settings](#candidate-settings), list loopback in `tlsOffload` (never `true`), and leave `certUrl` and `ignoreAgentHashCheck` unset. **T02, T03, T05, T07, T08** |
+| M4 | Phase 3 expects a generated installer to equal a raw executable under `node_modules`. Current MeshCentral releases use a manifest, downloaded binaries and a separate Windows signing step. A valid signed copy can differ. [Agent downloads][mc-agents] | Verify the original release asset against its pinned manifest, then establish how the locally served installer was produced. Stop on an unexplained difference or a security block. **Rev 4:** the npm package ships no Windows agent. Its manifest pins `MeshService64.exe` from the `Ylianst/MeshAgent` release `legacy-1.2.6`, which the server downloads from github.com on demand. Allow one supervised outbound fetch during Phase 3 staging, verify it against the manifest, then close outbound access (S4). **T01, T08** |
+| M5 | The proposed watchdog reverses an intentional VPN disconnect. The emergency script drops the VPN before it launches the final stop, so it may cut off its own shell. A maintenance file cannot suppress every other recovery mechanism. | Make a deliberate stop take priority. Provide independent local containment, bound retries and test with an existing session, a new connection and a reboot. **Rev 4:** use each service's Disabled start type and the VPN's saved `WantRunning=false` as the only stop flags, because SCM and `tailscaled` already read them. Disable, then stop, then withdraw the route. **T09–T13** |
+| M6 | Phase 10 backs up only `meshcentral-data` and starts a second copy of the real server on a different port on the live PC. A new port does not isolate identity, log paths or network access. [Backup scope][mc-guide] | Move the first encrypted snapshot ahead of phone exposure. Include `meshcentral-files` and test recovery in an isolated environment with no route to production. **Rev 4:** use Windows Sandbox with `<Networking>Disable</Networking>` and a read-only mapped folder (Pro, Enterprise or Education editions), or a VM with no network adapter. **T14–T15** |
+| M7 | **Rev 4.** By default 1.3.2 opens an HTTP redirector on 0.0.0.0:80, an Intel AMT server on 0.0.0.0:4433 and LAN discovery sockets, and moves to the next free port when one is taken. With a broad Node rule these reach the LAN, and drift on the web port would hand the phone's login to whatever owns that port. | Set `redirPort: 0`, `mpsPort: 0`, `wanOnly: true` and `exactPorts: true`. Extend T03 to UDP and to the owning process of both local ports. **T01, T03** |
+| M8 | **Rev 4.** With WireGuard on the PC, only the PC can revoke the phone's key. Revoking from a different trusted device, as T12 requires, then needs a second remote route into the machine being protected. | Record one of these in D2: a separate always-on WireGuard endpoint (one-off hardware) with a second peer limited to its admin interface; a documented home-only revocation limit backed by remote wipe of the phone; or the Tailscale exception. **T12–T13** |
 
 **should_fix**
 
-- **S1 · Reduce moving parts.** WinSW 3.x is a prerelease line. Evaluate the stable 2.x release first. MeshCentral 1.3.2 added its own child restart control. Record which layer owns each retry. [WinSW releases][winsw] · [MeshCentral change][mc-restart]
+- **S1 · Reduce moving parts.** WinSW 3.x is a prerelease line. Evaluate the stable 2.x release first. MeshCentral 1.3.2 added its own child restart control. Record which layer owns each retry. **Rev 4:** `v2.15.0` is the newest 2.x tag, and 3.x has only alpha tags. WinSW writes its `<onfailure>` entries into the service's SCM failure actions at install, so define them once in the wrapper XML and confirm them with `sc.exe qfailure`. [WinSW releases][winsw] · [MeshCentral change][mc-restart]
 - **S2 · Keep power changes optional.** `powercfg /a` reports available states. It cannot establish that Fast Startup is enabled. Windows Restart already performs a full boot. Leave hibernation and adapter settings alone unless a measured fault warrants a change. [Power states][power] · [Restart behaviour][fast]
 - **S3 · Keep one source for each fact.** This revision gives each decision and test one ID, removes device-local document links and merges the phone checklist. Keep scripts and settings in private, versioned files. Refer to them by relative path and revision instead of copying them into prose.
+- **S4 · Stop agent release polling (Rev 4).** By default 1.3.2 checks api.github.com every 24 hours and copies each new MeshAgent release into `meshcentral-data/agentbuilds`. After M4's verified fetch, set `agentDownloads` to `{ "checkIntervalHours": 0, "fetchReleases": false }` and confirm there are no outbound calls over two days. **T01, T08**
+- **S5 · Compare transport fallback (Rev 4).** Plain WireGuard uses UDP only. Tailscale relays over HTTPS on TCP 443 when UDP is filtered. Run T17 on the phone's actual carrier and on one network that blocks UDP. [Connection types][ts-conn] · [NAT traversal][ts-nat] **T17**
+- **S6 · Check the BitLocker protector (Rev 4).** With a TPM-and-PIN protector, a remote **Restart** stops at the pre-boot PIN prompt and T18 cannot pass. `Suspend-BitLocker -RebootCount 1` skips the prompt for one reboot, at the cost of one unprotected boot. The owner decides under D9. [Suspend-BitLocker][bl-suspend] **T18**
 
 ## Decisions
 
@@ -57,15 +64,23 @@ The owner wants to control the Windows desktop, use a terminal, transfer files a
 | --- | --- | --- |
 | A · D0 | Where should the project live? | **Approved.** Keep the full repository private. This repository contains only the redacted review copy. |
 | A · D1 | How should the server start before login? | Use a native Windows service. Evaluate stable WinSW 2.15.0 with a pinned binary and reviewed XML. Compare with the bundled wrapper if compatibility fails. Install only one wrapper. [Release][stable] |
-| A · D2 | Are proprietary VPN components acceptable? | Preserve the original preference until the owner decides. For open-source additions, assess router WireGuard support and reachability. For an approved exception, try Tailscale Personal and private Serve. Review [pricing][ts-price] at implementation. |
+| A · D2 | Are proprietary VPN components acceptable? | Preserve the original preference until the owner decides. For open-source additions, assess router WireGuard support and reachability. For an approved exception, try Tailscale Personal and private Serve. Review [pricing][ts-price] at implementation. **Rev 4:** weigh M8 and S5. Minimum fact: whether a UDP packet sent from mobile data reaches a test listener on the PC through one forwarded port. If it does not, the open-source branch needs a relay. |
 | B · D3 | Which identities run the services? | Test `NT SERVICE\<actual-service-name>` for the server. Verify the account can start and write only where needed. Treat the Windows agent as privileged. Escalate any need for extra rights to the owner. |
 | B · D4 | What traffic and firewall edits are necessary? | Prefer loopback-only application listeners. Record any broad Node rules by unique ID and scope. Disable or narrow only confirmed conflicts with a tested rollback. |
 | B · D5 | Can the agent work without a person at the PC? | Allow unattended control only for this PC after a lock-screen test. Keep local visibility of sessions. Decide whether Terminal and Files need to be available continuously. |
 | B · D6 | How should the phone verify the server? | Require trusted HTTPS with no warning. For Serve, choose an innocuous device name before consenting to public certificate transparency logging. That disclosure cannot be undone. [HTTPS][ts-https] |
 | B · D7 | Which device may connect, and how can access end? | Approve one phone, restrict it to TCP 443 and keep an independent revocation path. Check actual expiry after tagging. Only add Tailnet Lock with a rehearsed signing-key recovery plan. |
 | C · D8 | Which power settings need changing? | Keep the PC awake on mains and test with the existing display timeout first. Change one setting at a time if display or network recovery fails. |
-| C · D9 | Should the PC boot when mains power returns? | Optional. Check disk encryption, recovery-key access and the exact motherboard setting. Automatic boot after an outage may be unwanted. Record the old value. |
+| C · D9 | Should the PC boot when mains power returns? | Optional. Check disk encryption, recovery-key access and the exact motherboard setting. **Rev 4:** record the BitLocker protector type first, because a pre-boot PIN also blocks a remote **Restart** (S6). Automatic boot after an outage may be unwanted. Record the old value. |
 | C · D10 | What protects the first and subsequent backups? | Choose encrypted external storage before Phase 3. A 7-Zip AES-256 archive with encrypted filenames is a practical candidate. A VeraCrypt volume is an alternative. Keep the passphrase separately. |
+
+**Open questions (Rev 4).** For the owner.
+
+| ID | Question | Depends on |
+| --- | --- | --- |
+| Q1 | Accept the proprietary coordination service, gaining a revocation point outside the PC and an HTTPS relay, or take the open-source branch with one of the M8 options? | D2, after the minimum fact |
+| Q2 | Which Windows edition is installed? It decides whether Windows Sandbox is available for T15. | D10, M6 |
+| Q3 | Which BitLocker protector is in use? | D9, S6 |
 
 ## Connection design
 
@@ -97,17 +112,44 @@ Loopback means traffic that stays on the PC. WSS is a WebSocket protected by TLS
 | --- | --- | --- |
 | Phone browser | `https://<pc-fqdn>/` on private Serve TCP 443 | Valid hostname and certificate, trusted chain, no public Funnel, no exit node. Verify the route persists after console exit, sign-out and reboot. |
 | Serve to web UI | `http://127.0.0.1:4430` | Loopback only. Check external host, HTTPS scheme, secure cookies, redirects and WebSocket upgrades. Do not give forwarded identity headers admin rights. |
-| Local agent to server | `wss://127.0.0.1:4431/agent.ashx` | Candidate agent-only TLS port. Verify server identity, certificate checks and reconnect on the selected build. No Serve mapping to this port. Prove the web path cannot enrol a remote agent. |
+| Local agent to server | `wss://127.0.0.1:4431/agent.ashx` | Candidate agent-only TLS port. Verify server identity, certificate checks and reconnect on the selected build. No Serve mapping to this port. Prove the web path cannot enrol a remote agent. **Rev 4:** requires `agentPortTls: true` and `agentAliasDNS` set to `127.0.0.1`. The startup log must report an `HTTPS agent-only server`. |
 | Local health check | HTTP on the UI loopback port, plus separate evidence of agent connectivity | Check the expected process and application response. An arbitrary redirect or open socket is insufficient. Phone tests must independently exercise the whole route. |
 
-**Compatibility remains unproven.** The [current schema][mc-schema] describes `portBind`, `aliasPort`, `tlsOffload`, `sessionSecure`, `agentPort`, `agentPortBind` and `agentPortTls`. Check their interaction against the exact 1.3.2 package and selected agent before promoting this design. The private browser endpoint uses port 443. The two local ports above are proposed values, subject to a conflict check.
+**Compatibility remains unproven.** The [current schema][mc-schema] describes `portBind`, `aliasPort`, `tlsOffload`, `sessionSecure`, `agentPort`, `agentPortBind` and `agentPortTls`. Check their interaction against the exact 1.3.2 package and selected agent before promoting this design. The private browser endpoint uses port 443. The two local ports above are proposed values, subject to a conflict check. **Rev 4:** a read of the 1.3.2 npm package shows how these settings interact. See [Candidate settings](#candidate-settings) and [Rev 4 source evidence](#rev-4-source-evidence). The combination has still not run on Windows.
 
 1. **Set up locally first.** Keep the VPN web route disabled. Establish a trusted local browser path to the restricted listener for the first administrator, using a verified local TLS identity and the intended full hostname. Document how local access works if the VPN is down. Do not rely on the PC reaching its own Serve address. Recheck the account and secure cookies after switching to the proposed proxy mode.
-2. **Validate proxy trust.** Limit proxy trust to the intended loopback source. Other local programs can connect there too. Verify what client address the server actually records, whether lockouts affect other users and whether HTTPS-only session cookies survive a mobile login. Never use a loopback source as authentication. Check any `certUrl` requirement against the certificate the agent actually sees.
-3. **Keep the routes separate.** Do not send a secure agent WebSocket to the plain HTTP backend. Do not infer that an agent-only port disables all agent endpoints on the web listener. Reject the candidate if the phone path also accepts agent enrolment, if TLS checks need weakening or if a browser warning is unavoidable.
+2. **Validate proxy trust.** Limit proxy trust to the intended loopback source. Other local programs can connect there too. Verify what client address the server actually records, whether lockouts affect other users and whether HTTPS-only session cookies survive a mobile login. Never use a loopback source as authentication. Check any `certUrl` requirement against the certificate the agent actually sees. **Rev 4:** Serve overwrites `X-Forwarded-For` with the caller's tailnet address, and MeshCentral uses that value when `tlsOffload` lists loopback. `tlsOffload: true` would trust the header from any peer. The agent-only TLS port uses MeshCentral's own certificate, which the agent check accepts, so `certUrl` is not needed.
+3. **Keep the routes separate.** Do not send a secure agent WebSocket to the plain HTTP backend. Do not infer that an agent-only port disables all agent endpoints on the web listener. Reject the candidate if the phone path also accepts agent enrolment, if TLS checks need weakening or if a browser warning is unavoidable. **Rev 4:** 1.3.2 does register `agent.ashx` on both listeners, so `agentAllowedIP` set to loopback has to refuse agent connections that arrive through Serve. Also reject the candidate if MeshCentral records loopback instead of the phone's tailnet address for a request sent through Serve.
 4. **If the candidate fails**, turn the route off. Revisit D6 with native MeshCentral TLS on a private VPN address, a verified local recovery path and explicit renewal monitoring. File-based `tailscale cert` delivery makes the operator responsible for renewal, installation and reload. Re-test startup with a late VPN address and the next certificate rotation. No automatic fallback to a wildcard listener.
 
 References include [Serve][ts-serve], [Serve command behaviour][ts-serve-cli] and [MeshCentral proxy configuration][mc-guide]. They describe component capabilities. Compatibility of the combined design is an open review question.
+
+### Candidate settings
+
+**Rev 4 proposal, untested.** For review only. The private versioned configuration remains the source of truth (S3). Placeholders stay placeholders.
+
+```json
+{
+  "settings": {
+    "port": 4430,
+    "portBind": "127.0.0.1",
+    "aliasPort": 443,
+    "tlsOffload": "127.0.0.1",
+    "redirPort": 0,
+    "mpsPort": 0,
+    "wanOnly": true,
+    "exactPorts": true,
+    "agentPort": 4431,
+    "agentPortBind": "127.0.0.1",
+    "agentPortTls": true,
+    "agentAliasDNS": "127.0.0.1",
+    "agentAllowedIP": "127.0.0.1",
+    "userAllowedIP": "127.0.0.1,<phone-tailnet-ipv4>,<phone-tailnet-ipv6>",
+    "restartOnServerError": false,
+    "agentDownloads": { "checkIntervalHours": 0, "fetchReleases": false }
+  }
+}
+```
 
 ### Allowed access under the Tailscale option
 
@@ -133,7 +175,7 @@ References include [Serve][ts-serve], [Serve command behaviour][ts-serve-cli] an
 | Local source repository | Keep only reviewed templates, scripts, documentation, dependency locks and redacted test evidence. Never run a privileged task from a user-writable checkout. Inspect the full staged diff and untracked files before committing. |
 | Private records | Keep live names, addresses, fingerprints, enrolment files, passwords, recovery codes, keys, archives and raw logs out of Git, chat and the review copy. Store secrets in a password manager or offline. |
 
-**Package and agent checks.** Use official sources. Record the exact Node, npm, server, wrapper, VPN and agent builds and the approved hashes privately. MeshCentral 1.3.2 is the review target. Check release notes and security updates before using it. Review the [dependency lock][npm] and expected first-start downloads under a restricted identity. Avoid an elevated interactive Node process that can fetch and execute new dependencies. Verify the service runs with a read-only code tree after staging.
+**Package and agent checks.** Use official sources. Record the exact Node, npm, server, wrapper, VPN and agent builds and the approved hashes privately. MeshCentral 1.3.2 is the review target. Check release notes and security updates before using it. Review the [dependency lock][npm] and expected first-start downloads under a restricted identity. Avoid an elevated interactive Node process that can fetch and execute new dependencies. Verify the service runs with a read-only code tree after staging. **Rev 4:** first start needs github.com for the agent download (M4). Close that route afterwards and stop release polling (S4).
 
 For the Windows agent, check the selected release, architecture, size and full SHA-384 against the pinned `agents/agent-defaults.json`. Check for override manifests or binaries. Verify the server’s download and signing records and the intended group, local endpoint and server identity. Compare SHA-256 only between copies of the **same** artefact. Treat a trust warning, unexplained signature or missing evidence as a reason to stop. A successfully started server may still lack the agent binary. [Agent release format][mc-release] · [Startup and signing][mc-agents]
 
@@ -152,9 +194,9 @@ For the Windows agent, check the selected release, architecture, size and full S
 | Server hang with process still present | Optional watchdog | Confirm failure twice, separate from startup and maintenance. Recover only the affected local component. Stop after the approved retry budget. |
 | Internet or VPN provider outage | VPN client | Let normal reconnection work when connectivity returns. A healthy local server and agent should stay up. No restart loop. |
 
-**Start with one crash supervisor.** For the proposed Windows service, test `RestartOnServerError=false` against the pinned build so an unexpected MeshCentral child failure reaches the service manager. Verify wrapper exit propagation and any built-in retries. [Check SCM’s stored actions][query] with `sc.exe qfailure` and `sc.exe qfailureflag` for the actual service name. Inspect vendor defaults before touching the agent or VPN service. Test a child exit separately from a wrapper exit. [Built-in restart policy][mc-restart] · [SCM action sequence][scm]
+**Start with one crash supervisor.** For the proposed Windows service, test `RestartOnServerError=false` against the pinned build so an unexpected MeshCentral child failure reaches the service manager. Verify wrapper exit propagation and any built-in retries. [Check SCM’s stored actions][query] with `sc.exe qfailure` and `sc.exe qfailureflag` for the actual service name. Inspect vendor defaults before touching the agent or VPN service. Test a child exit separately from a wrapper exit. **Rev 4:** in 1.3.2, `restartOnServerError: false` makes the parent exit with code 1 instead of relaunching the child after five seconds. [Built-in restart policy][mc-restart] · [SCM action sequence][scm]
 
-**Add a watchdog only for a demonstrated gap.** It should be able to alert without taking action. If approved for recovery, use a protected location, the least rights needed, an absolute executable path, one instance and bounded execution. Recheck the stop state under a lock immediately before every action, including after a delay. Never restart a deliberately stopped component. Treat missing, unreadable or inconsistent control state as a reason to withhold recovery.
+**Add a watchdog only for a demonstrated gap.** It should be able to alert without taking action. If approved for recovery, use a protected location, the least rights needed, an absolute executable path, one instance and bounded execution. Recheck the stop state under a lock immediately before every action, including after a delay. Never restart a deliberately stopped component. Treat missing, unreadable or inconsistent control state as a reason to withhold recovery. **Rev 4:** never start a service whose start type is Disabled, and never run `tailscale up` (M5).
 
 - Match the exact service, executable and responsible process. In PowerShell, `$pid` is the current shell’s constant [`$PID`][ps-pid]. Use `$agentPid` and check which process owns the socket. A connected socket alone does not establish an authenticated agent session.
 - Check the selected UI protocol, expected application response and agent status separately. A loss of server connectivity can explain a disconnected agent. Recover the server first and reassess the agent. Do not kill all Node processes.
@@ -167,9 +209,9 @@ This is a proposed order. **Phase 1 is incomplete. Phase 2 is under review. Rev 
 
 | Phase | Entry and work | Exit evidence |
 | --- | --- | --- |
-| 1 · Discovery | Check the four outstanding items under [discovery](#evidence-and-history). Confirm phone OS, current VPN use and independent recovery access. | Record findings or a reason a check is inapplicable to the chosen path. |
+| 1 · Discovery | Check the four outstanding items under [discovery](#evidence-and-history). Confirm phone OS, current VPN use and independent recovery access. Record the BitLocker protector type (S6). | Record findings or a reason a check is inapplicable to the chosen path. |
 | 2 · Design | Resolve Gate A. Choose one design and document the endpoint map, exact component versions, local bootstrap, rollback and outstanding evidence. | D0–D2 recorded. Preserve the earlier plan privately. |
-| 3 · Isolated setup | Require D3–D7 and D10. Capture prior rules, permissions, settings and service state. Restrict roots and establish network denial before first start. Enrol locally, verify the agent and take the first backup. | T01, T02, T04 initial denial, T08 and T14. No phone route yet. |
+| 3 · Isolated setup | Require D3–D7 and D10. Capture prior rules, permissions, settings and service state. Restrict roots and establish network denial before first start, apart from one supervised fetch of the pinned agent (M4). Enrol locally, verify the agent and take the first backup. | T01, T02, T04 initial denial, T08 and T14. No phone route yet. |
 | 4 · Local verification | Test the restricted PC with a second device. Prove local recovery and basic functionality. Test emergency isolation locally before allowing remote access. | T03, local parts of T05, T06, T11 and T16. Record the working rollback point. |
 | 5 · Controlled Wi-Fi trial | Enrol the phone with access initially denied. Test the policy before opening the private route. Repeat the denial checks with the route active. Have someone at the PC. | T04–T06 with the route enabled, T07 initial trust, T16 and finally T12. Reauthorise locally before the next trial. Withdraw the route on failure. |
 | 6 · Service recovery | Measure SCM behaviour. Decide whether a watchdog adds value. Rehearse maintenance and the stop procedure with all selected recovery mechanisms active. | T09–T11 and T13. Recheck T12 after recovery changes. |
@@ -186,22 +228,22 @@ This is a proposed order. **Phase 1 is incomplete. Phase 2 is under review. Rev 
 | --- | --- | --- |
 | T01 | Check release provenance, service identities, effective file permissions and pre-start network rules. | No standard user can alter privileged code, policy or state, or read secrets. No listener is started before restrictions apply. |
 | T02 | Enrol the first admin locally. Try a fresh sign-in without TOTP, unauthorised registration and a 30-minute idle session. | One admin. No fresh access without MFA. No second registration, remembered factor or active idle control session. |
-| T03 | Check actual listening addresses and process owners, then try the real LAN IPv4 and IPv6 addresses from a second device. | No LAN access, wildcard MeshCentral bind, unplanned listener, port drift or public route. Check ports 80, 443 and 4433 plus both local backend ports. |
+| T03 | Check actual listening addresses and process owners, then try the real LAN IPv4 and IPv6 addresses from a second device. | No LAN access, wildcard MeshCentral bind, unplanned listener, port drift or public route. Check ports 80, 443 and 4433 plus both local backend ports. **Rev 4:** include UDP sockets, and confirm the expected service owns both local ports (M7). |
 | T04 | Run policy assertions before and after the phone grant. Repeat from another approved peer under the same owner. | Initially neither peer connects. Afterwards only the phone reaches TCP 443. An out-of-VPN failure alone is insufficient. |
-| T05 | Verify desktop, terminal and file WebSockets through the web route. Check the agent path, forwarded client identity and registration restrictions. | The approved agent works locally. A phone or other remote peer cannot enrol an agent or reach either backend directly. |
+| T05 | Verify desktop, terminal and file WebSockets through the web route. Check the agent path, forwarded client identity and registration restrictions. | The approved agent works locally. A phone or other remote peer cannot enrol an agent or reach either backend directly. **Rev 4:** a test agent connection through Serve to `/agent.ashx` is refused, and MeshCentral records the phone's tailnet address, not loopback (M3). |
 | T06 | Verify unrelated local applications still work. Confirm from the phone that their service ports are inaccessible. | Intended local use still works. The phone has no direct network access to those services. |
 | T07 | Inspect the real certificate, hostname, secure session cookie, redirects and expiry. Rehearse renewal or rotation in isolation. | Browser login is warning-free. After rotation, the agent stays authenticated and a fresh phone session works. |
-| T08 | Trace the agent from pinned raw release to installer. Disconnect the home network while observing locally. | Identity and signing provenance are accounted for. Local agent remains connected without VPN DNS or internet. |
+| T08 | Trace the agent from pinned raw release to installer. Disconnect the home network while observing locally. | Identity and signing provenance are accounted for. Local agent remains connected without VPN DNS or internet. **Rev 4:** the startup log reports an `HTTPS agent-only server` (M3). |
 | T09 | In a supervised test, simulate an unexpected server child exit, wrapper exit and agent exit separately. | One recovery path per fault. Phone control returns within the proposed two minutes. Other Node applications remain unaffected. |
 | T10 | Simulate a process that exists but fails its application check. Start the clock just after a poll. | Measured detection and recovery meet the agreed target. If monitoring only alerts, record the unresolved availability gap. |
-| T11 | Request maintenance while a retry is pending, then test an intentionally stopped VPN and a disabled service. | No unwanted restart or reconnection after two polling intervals or a reboot. Only explicit local reactivation restores service. |
+| T11 | Request maintenance while a retry is pending, then test an intentionally stopped VPN and a disabled service. | No unwanted restart or reconnection after two polling intervals or a reboot. Only explicit local reactivation restores service. **Rev 4:** a restart already queued by SCM failure actions does not run once the service is Disabled (M5). |
 | T12 | With a session open, revoke the test phone from a different trusted device. Separately exercise local emergency isolation with a pending retry. | Live control ends and a fresh login fails. Measure each separately against the one-minute target. Verify denial after reboot. Keep access off until the owner reauthorises it. |
 | T13 | Simulate repeated failures without corrupting production. Rehearse loss of the only phone. | Recovery reaches its cap and alerts if enabled. The owner can revoke access and recover MFA from a separate trusted device. |
 | T14 | Stop writes, create the encrypted snapshot and reopen the archive using separately stored recovery material. | Integrity passes. Identity, configuration, database and stored files are present. No plaintext copy remains in a shared location. |
-| T15 | Restore in isolation, then compare identities, account counts, device records and one harmless stored file. | Local authentication works. No contact with production, change to live files or persistent duplicate server remains. |
+| T15 | Restore in isolation, then compare identities, account counts, device records and one harmless stored file. | Local authentication works. No contact with production, change to live files or persistent duplicate server remains. **Rev 4:** run it in Windows Sandbox with networking disabled or in a VM with no network adapter (M6). |
 | T16 | Test each display, input, lock screen, terminal identity and a harmless file round-trip. Repeat after display sleep. | Both displays work individually. Actual terminal rights are recorded. The returned file hash matches. No UAC protections changed. |
-| T17 | With Wi-Fi off, connect, disable the phone VPN, then reconnect after 30 seconds in aeroplane mode. | Fresh access fails with VPN off. It works again over mobile data. Record time to recovery, aiming for one minute after connectivity returns. |
-| T18 | Sign out, then restart Windows. Leave the PC at the sign-in screen with normal VPN settings. | From mobile data, the phone can open a fresh authenticated session and control the lock screen before anyone signs in locally. |
+| T17 | With Wi-Fi off, connect, disable the phone VPN, then reconnect after 30 seconds in aeroplane mode. | Fresh access fails with VPN off. It works again over mobile data. Record time to recovery, aiming for one minute after connectivity returns. **Rev 4:** repeat on one network that blocks UDP (S5). |
+| T18 | Sign out, then restart Windows. Leave the PC at the sign-in screen with normal VPN settings. | From mobile data, the phone can open a fresh authenticated session and control the lock screen before anyone signs in locally. **Rev 4:** with a TPM-and-PIN protector, apply the D9 choice first (S6). |
 | T19 | Disconnect Ethernet for two minutes and restore it while the PC remains powered. | The local agent stays connected. The VPN and a new phone session recover without weakening the kill switch or changing firewall policy. |
 | T20 | Only with D9 approval, confirm off-PC disk recovery material, stop any local databases cleanly, verify they have stopped and shut down Windows fully before switching mains off and back on. | If selected, the PC powers up and passes T18. This simulates AC restoration after shutdown. Never cut power to running Windows. |
 
@@ -259,9 +301,24 @@ Operational records remain private. The acceptance tests in this review copy rem
 
 The [1.3.2 release][mc-version] identifies the reviewed target. Current documentation and the [development schema][mc-schema] can differ from the npm artefact. This round did not independently inspect every line of the tagged source or validate the combined configuration on Windows. The previous blanket claim that all settings had been verified is withdrawn. The next implementation draft should cite the exact package integrity, matching source revision and observed settings.
 
+### Rev 4 source evidence
+
+Rev 4 read these published sources without running them: `meshcentral@1.3.2` from npm (published 25 November 2026, still the latest release at review), WinSW tag `v2.15.0` and Tailscale `main` at commit `60bedf4` (15 December 2026). Check the installed Tailscale build again at implementation.
+
+| Finding | Source checked | Observation |
+| --- | --- | --- |
+| M1 | `meshcentral.js:168–169` | `--createaccount`, `--pass` and `--adminaccount` are accepted options. |
+| M2, M3 | `webserver.js:966–967`, `:977–979`, `:7402–7412` | User and agent address checks use the forwarded address when the peer is listed in `tlsOffload`. `tlsOffload: true` trusts any peer (`:7404`). |
+| M3 | `webserver.js:8138`, `:8169` | `agent.ashx` is registered on the web listener and on the agent-only port. |
+| M3 | `webserver.js:7232–7243`, `:6892`, `:6899–6901`, `:9745–9752`; `meshagent.js:487` | Under `tlsOffload` the agent port is plain HTTP unless `agentPortTls: true`. Installers always use `wss://` and take their host from `agentAliasDNS` when set. MeshCentral's default certificate passes the agent hash check. The startup log names an HTTP or HTTPS agent-only server. |
+| M3 | Tailscale `ipn/ipnlocal/serve.go:1225` | Serve sets `X-Forwarded-For` to the caller's tailnet address with `Header.Set`. |
+| M4, S4 | `agents/agent-defaults.json`; `agentbuilds.js:228–230`, `:312`, `:346`, `:390`, `:395`, `:441`, `:529` | Pinned Windows agents come from GitHub releases. Scheduled release checks and release copies are on by default. |
+| M5, S1 | `meshcentral.js:694–709`; WinSW `src/WinSW/Program.cs:294–297`; Tailscale `cmd/tailscale/cli/down.go:59–61` | The parent relaunches a failed child unless `restartOnServerError` is false. WinSW writes SCM failure actions at install. `tailscale down` saves `WantRunning=false`. |
+| M7 | `meshcentral.js:1772`, `:1876`, `:2094–2100`; `redirserver.js:163`; `mpsserver.js:42`, `:58`; `meshscanner.js:90–131`; `webserver.js:9688–9693` | The redirector, MPS server and discovery sockets bind all interfaces by default. Ports drift to the next free one unless `exactPorts` is set. |
+
 ## Next review
 
-**Review the design only.** Read this revision directly. Give one verdict of `APPROVE`, `REVISE` or `BLOCK` and identify its scope. Keep the decision IDs and test IDs stable. Do not infer the owner’s approval from agreement between reviewers.
+**Review the design only.** Read this revision directly. Give one verdict of `APPROVE`, `REVISE` or `BLOCK` and identify its scope. Keep the decision IDs and test IDs stable. Do not infer the owner’s approval from agreement between reviewers. Rev 4 proposals come from one reviewer reading source, not running it. Challenge them, especially M3's reliance on Serve's header handling in the installed Tailscale build and M8's effect on D2.
 
 1. Can D2 meet the original software constraint and cost target on this router and phone? Identify the minimum fact needed to choose.
 2. Can the selected MeshCentral build preserve trusted local setup, browser HTTPS and agent-only TLS without allowing enrolment through the proxy? Specify the evidence that would reject the candidate.
@@ -313,3 +370,6 @@ Return only material changes. For each `must_fix` or `should_fix`, use the forma
 [mc-version]: https://github.com/Ylianst/MeshCentral/releases/tag/1.3.2
 [ps-pid]: https://learn.microsoft.com/en-us/PowerShell/module/microsoft.PowerShell.core/about/about_automatic_variables?view=powershell-5.1
 [npm]: https://docs.npmjs.com/cli/v11/commands/npm-ci/
+[ts-conn]: https://tailscale.com/docs/reference/connection-types
+[ts-nat]: https://tailscale.com/blog/nat-traversal-improvements-pt-1
+[bl-suspend]: https://learn.microsoft.com/en-us/powershell/module/bitlocker/suspend-bitlocker
