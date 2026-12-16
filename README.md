@@ -1,22 +1,24 @@
 # Remote administration from a phone
 
-**Public review copy · Revision 4 · MeshCentral on Windows**
+**Public review copy · Revision 5 · MeshCentral on Windows**
 
 > This proposal is for design review only. Identifying details, machine inventory, local service ports and operational history have been removed. See [Next review](#next-review) for the questions to address.
 >
 > **Revision 4** adds one reviewer's source-level findings, labelled **Rev 4**. They are proposals only. None of them is approved, and no test has run.
+>
+> **Revision 5** records the owner's answers to Q1–Q3 on 16 December 2026, labelled **Rev 5**. D2 is decided: Tailscale.
 
 | Question | Answer |
 | --- | --- |
-| What is the verdict? | **REVISE** the design before deployment. Rev 4 proposals are ready for a second independent review. |
-| What is approved? | D0 is complete. All other decisions remain open. |
+| What is the verdict? | **REVISE** the design before deployment. Rev 4 proposals and the Rev 5 owner answers are ready for further independent review. |
+| What is approved? | D0 and D2 are complete. D2 selects Tailscale (Rev 5). All other decisions remain open. |
 | What is running? | Rev 2 recorded no remote administration stack installed. Neither later review made deployment changes. No acceptance test has run. |
 | Who decides? | Only the project owner approves changes. Reviewers can recommend changes and request evidence. |
 | What should the next reviewer do? | Read [the findings](#review-findings), challenge [the proposed connections](#connection-design) and return [a verdict](#next-review). No installation or system changes. |
 
 **Recommendation.** Keep MeshCentral and its agent on the same Windows PC. Allow one phone to reach the web interface through a private VPN. Create the sole admin account locally, prove that other devices are excluded, then open the phone route. Start with Windows service recovery and add a watchdog only for failures the simpler setup misses. Turn off MeshCentral's default extra listeners before the first start (M7).
 
-**Decide D2 first.** The original brief favoured avoiding proprietary software. Tailscale operates a proprietary coordination service and its standard Windows graphical client includes closed-source code. Headscale replaces the coordination service only. If the requirement covers all newly added components, evaluate WireGuard first. If the owner accepts the exception, test the Tailscale design below. The choice affects the phone instructions, certificates, access rules and recovery procedure. **Rev 4:** two more factors separate the options. Only the Tailscale option has a revocation point outside the PC (M8), and only it falls back to HTTPS when a network blocks UDP (S5). [Tailscale’s licensing breakdown][ts-open] · [WireGuard client repositories][wg-code]
+**D2 is decided (Rev 5).** On 16 December 2026 the owner accepted the Tailscale exception, because the open-source branch is weaker on revocation and transport fallback (Q1). The reasoning that led there follows. The original brief favoured avoiding proprietary software. Tailscale operates a proprietary coordination service and its standard Windows graphical client includes closed-source code. Headscale replaces the coordination service only. If the requirement covers all newly added components, evaluate WireGuard first. If the owner accepts the exception, test the Tailscale design below. The choice affects the phone instructions, certificates, access rules and recovery procedure. **Rev 4:** two more factors separate the options. Only the Tailscale option has a revocation point outside the PC (M8), and only it falls back to HTTPS when a network blocks UDP (S5). [Tailscale’s licensing breakdown][ts-open] · [WireGuard client repositories][wg-code]
 
 **How to use this revision.** This review copy combines the project and phone guides. The older commands, configuration and phone policy rely on different network assumptions. Leave them archived. The implementation draft should include only the commands for the chosen design, with a verification and rollback step for each change.
 
@@ -34,7 +36,7 @@ The owner wants to control the Windows desktop, use a terminal, transfer files a
 
 ## Review findings
 
-**must_fix** · All eight findings are open. The next reviewer can accept a design correction while its test remains pending. **Rev 4** text is a proposal from one reviewer. Its sources are listed under [Rev 4 source evidence](#rev-4-source-evidence).
+**must_fix** · M1–M7 are open. M8 is resolved by the D2 decision (Rev 5). The next reviewer can accept a design correction while its test remains pending. **Rev 4** text is a proposal from one reviewer. Its sources are listed under [Rev 4 source evidence](#rev-4-source-evidence).
 
 | ID | Rev 2 finding and consequence | Proposed change and proof |
 | --- | --- | --- |
@@ -43,9 +45,9 @@ The owner wants to control the Windows desktop, use a terminal, transfer files a
 | M3 | D6 offers three TLS designs but the firewall, local agent and health check assume the same HTTPS listener on port 443. A proxy can make remote requests look local. An HTTP backend cannot accept a direct encrypted agent connection. [MeshCentral proxy guidance][mc-guide] | Specify one browser route, one agent route and the actual protocol of each probe. Require a separate, unproxied agent path and verify certificate renewal. **Rev 4:** 1.3.2 accepts agents on the web listener as well as on the agent-only port. Under `tlsOffload` the agent-only port defaults to plain HTTP, and installers target the public name unless `agentAliasDNS` is set. Use the [candidate settings](#candidate-settings), list loopback in `tlsOffload` (never `true`), and leave `certUrl` and `ignoreAgentHashCheck` unset. **T02, T03, T05, T07, T08** |
 | M4 | Phase 3 expects a generated installer to equal a raw executable under `node_modules`. Current MeshCentral releases use a manifest, downloaded binaries and a separate Windows signing step. A valid signed copy can differ. [Agent downloads][mc-agents] | Verify the original release asset against its pinned manifest, then establish how the locally served installer was produced. Stop on an unexplained difference or a security block. **Rev 4:** the npm package ships no Windows agent. Its manifest pins `MeshService64.exe` from the `Ylianst/MeshAgent` release `legacy-1.2.6`, which the server downloads from github.com on demand. Allow one supervised outbound fetch during Phase 3 staging, verify it against the manifest, then close outbound access (S4). **T01, T08** |
 | M5 | The proposed watchdog reverses an intentional VPN disconnect. The emergency script drops the VPN before it launches the final stop, so it may cut off its own shell. A maintenance file cannot suppress every other recovery mechanism. | Make a deliberate stop take priority. Provide independent local containment, bound retries and test with an existing session, a new connection and a reboot. **Rev 4:** use each service's Disabled start type and the VPN's saved `WantRunning=false` as the only stop flags, because SCM and `tailscaled` already read them. Disable, then stop, then withdraw the route. **T09–T13** |
-| M6 | Phase 10 backs up only `meshcentral-data` and starts a second copy of the real server on a different port on the live PC. A new port does not isolate identity, log paths or network access. [Backup scope][mc-guide] | Move the first encrypted snapshot ahead of phone exposure. Include `meshcentral-files` and test recovery in an isolated environment with no route to production. **Rev 4:** use Windows Sandbox with `<Networking>Disable</Networking>` and a read-only mapped folder (Pro, Enterprise or Education editions), or a VM with no network adapter. **T14–T15** |
+| M6 | Phase 10 backs up only `meshcentral-data` and starts a second copy of the real server on a different port on the live PC. A new port does not isolate identity, log paths or network access. [Backup scope][mc-guide] | Move the first encrypted snapshot ahead of phone exposure. Include `meshcentral-files` and test recovery in an isolated environment with no route to production. **Rev 4:** use Windows Sandbox with `<Networking>Disable</Networking>` and a read-only mapped folder (Pro, Enterprise or Education editions), or a VM with no network adapter. **Rev 5:** Windows Sandbox and Hyper-V are not available on this PC, so use a VM with no network adapter. **T14–T15** |
 | M7 | **Rev 4.** By default 1.3.2 opens an HTTP redirector on 0.0.0.0:80, an Intel AMT server on 0.0.0.0:4433 and LAN discovery sockets, and moves to the next free port when one is taken. With a broad Node rule these reach the LAN, and drift on the web port would hand the phone's login to whatever owns that port. | Set `redirPort: 0`, `mpsPort: 0`, `wanOnly: true` and `exactPorts: true`. Extend T03 to UDP and to the owning process of both local ports. **T01, T03** |
-| M8 | **Rev 4.** With WireGuard on the PC, only the PC can revoke the phone's key. Revoking from a different trusted device, as T12 requires, then needs a second remote route into the machine being protected. | Record one of these in D2: a separate always-on WireGuard endpoint (one-off hardware) with a second peer limited to its admin interface; a documented home-only revocation limit backed by remote wipe of the phone; or the Tailscale exception. **T12–T13** |
+| M8 | **Rev 4.** With WireGuard on the PC, only the PC can revoke the phone's key. Revoking from a different trusted device, as T12 requires, then needs a second remote route into the machine being protected. | Record one of these in D2: a separate always-on WireGuard endpoint (one-off hardware) with a second peer limited to its admin interface; a documented home-only revocation limit backed by remote wipe of the phone; or the Tailscale exception. **Rev 5:** resolved, because D2 selects Tailscale. Revocation now depends on reaching the Tailscale identity provider without the phone. **T12–T13** |
 
 **should_fix**
 
@@ -53,18 +55,18 @@ The owner wants to control the Windows desktop, use a terminal, transfer files a
 - **S2 · Keep power changes optional.** `powercfg /a` reports available states. It cannot establish that Fast Startup is enabled. Windows Restart already performs a full boot. Leave hibernation and adapter settings alone unless a measured fault warrants a change. [Power states][power] · [Restart behaviour][fast]
 - **S3 · Keep one source for each fact.** This revision gives each decision and test one ID, removes device-local document links and merges the phone checklist. Keep scripts and settings in private, versioned files. Refer to them by relative path and revision instead of copying them into prose.
 - **S4 · Stop agent release polling (Rev 4).** By default 1.3.2 checks api.github.com every 24 hours and copies each new MeshAgent release into `meshcentral-data/agentbuilds`. After M4's verified fetch, set `agentDownloads` to `{ "checkIntervalHours": 0, "fetchReleases": false }` and confirm there are no outbound calls over two days. **T01, T08**
-- **S5 · Compare transport fallback (Rev 4).** Plain WireGuard uses UDP only. Tailscale relays over HTTPS on TCP 443 when UDP is filtered. Run T17 on the phone's actual carrier and on one network that blocks UDP. [Connection types][ts-conn] · [NAT traversal][ts-nat] **T17**
-- **S6 · Check the BitLocker protector (Rev 4).** With a TPM-and-PIN protector, a remote **Restart** stops at the pre-boot PIN prompt and T18 cannot pass. `Suspend-BitLocker -RebootCount 1` skips the prompt for one reboot, at the cost of one unprotected boot. The owner decides under D9. [Suspend-BitLocker][bl-suspend] **T18**
+- **S5 · Compare transport fallback (Rev 4).** Plain WireGuard uses UDP only. Tailscale relays over HTTPS on TCP 443 when UDP is filtered. Run T17 on the phone's actual carrier and on one network that blocks UDP. [Connection types][ts-conn] · [NAT traversal][ts-nat] **Rev 5:** resolved by D2. Keep the UDP-blocked run in T17 to confirm the relay works. **T17**
+- **S6 · Check the BitLocker protector (Rev 4).** With a TPM-and-PIN protector, a remote **Restart** stops at the pre-boot PIN prompt and T18 cannot pass. `Suspend-BitLocker -RebootCount 1` skips the prompt for one reboot, at the cost of one unprotected boot. The owner decides under D9. [Suspend-BitLocker][bl-suspend] **Rev 5:** closed. The owner reports no PIN prompt at boot. If Device encryption is on, confirm under D9 that its recovery key can be reached without the phone. **T18**
 
 ## Decisions
 
-**D0 is complete. D1–D10 remain open.** Keep Gates A and B in order. Split Gate C so D10 is decided before the first keys are created and D8–D9 wait until Phase 9. Record the owner’s decision, date, chosen option and rollback under the original ID in the run log.
+**D0 and D2 are complete. D1 and D3–D10 remain open.** Keep Gates A and B in order. Split Gate C so D10 is decided before the first keys are created and D8–D9 wait until Phase 9. Record the owner’s decision, date, chosen option and rollback under the original ID in the run log.
 
 | Gate and ID | Decision for the owner | Recommendation and consequence |
 | --- | --- | --- |
 | A · D0 | Where should the project live? | **Approved.** Keep the full repository private. This repository contains only the redacted review copy. |
 | A · D1 | How should the server start before login? | Use a native Windows service. Evaluate stable WinSW 2.15.0 with a pinned binary and reviewed XML. Compare with the bundled wrapper if compatibility fails. Install only one wrapper. [Release][stable] |
-| A · D2 | Are proprietary VPN components acceptable? | Preserve the original preference until the owner decides. For open-source additions, assess router WireGuard support and reachability. For an approved exception, try Tailscale Personal and private Serve. Review [pricing][ts-price] at implementation. **Rev 4:** weigh M8 and S5. Minimum fact: whether a UDP packet sent from mobile data reaches a test listener on the PC through one forwarded port. If it does not, the open-source branch needs a relay. |
+| A · D2 | Are proprietary VPN components acceptable? | **Approved (Rev 5, 16 December 2026).** Tailscale Personal with private Serve. The open-source branch is closed. Signing in to the identity provider used for Tailscale must work without the phone (T12, T13). Earlier analysis: preserve the original preference until the owner decides. For open-source additions, assess router WireGuard support and reachability. For an approved exception, try Tailscale Personal and private Serve. Review [pricing][ts-price] at implementation. **Rev 4:** weigh M8 and S5. Minimum fact: whether a UDP packet sent from mobile data reaches a test listener on the PC through one forwarded port. If it does not, the open-source branch needs a relay. |
 | B · D3 | Which identities run the services? | Test `NT SERVICE\<actual-service-name>` for the server. Verify the account can start and write only where needed. Treat the Windows agent as privileged. Escalate any need for extra rights to the owner. |
 | B · D4 | What traffic and firewall edits are necessary? | Prefer loopback-only application listeners. Record any broad Node rules by unique ID and scope. Disable or narrow only confirmed conflicts with a tested rollback. |
 | B · D5 | Can the agent work without a person at the PC? | Allow unattended control only for this PC after a lock-screen test. Keep local visibility of sessions. Decide whether Terminal and Files need to be available continuously. |
@@ -74,17 +76,19 @@ The owner wants to control the Windows desktop, use a terminal, transfer files a
 | C · D9 | Should the PC boot when mains power returns? | Optional. Check disk encryption, recovery-key access and the exact motherboard setting. **Rev 4:** record the BitLocker protector type first, because a pre-boot PIN also blocks a remote **Restart** (S6). Automatic boot after an outage may be unwanted. Record the old value. |
 | C · D10 | What protects the first and subsequent backups? | Choose encrypted external storage before Phase 3. A 7-Zip AES-256 archive with encrypted filenames is a practical candidate. A VeraCrypt volume is an alternative. Keep the passphrase separately. |
 
-**Open questions (Rev 4).** For the owner.
+**Open questions (Rev 4).** Answered by the owner on 16 December 2026 (Rev 5).
 
-| ID | Question | Depends on |
-| --- | --- | --- |
-| Q1 | Accept the proprietary coordination service, gaining a revocation point outside the PC and an HTTPS relay, or take the open-source branch with one of the M8 options? | D2, after the minimum fact |
-| Q2 | Which Windows edition is installed? It decides whether Windows Sandbox is available for T15. | D10, M6 |
-| Q3 | Which BitLocker protector is in use? | D9, S6 |
+| ID | Question | Depends on | Answer (Rev 5) |
+| --- | --- | --- | --- |
+| Q1 | Accept the proprietary coordination service, gaining a revocation point outside the PC and an HTTPS relay, or take the open-source branch with one of the M8 options? | D2, after the minimum fact | Tailscale is acceptable, because the open-source branch is weaker on M8 and S5. D2 is approved. |
+| Q2 | Which Windows edition is installed? It decides whether Windows Sandbox is available for T15. | D10, M6 | Windows Sandbox and Hyper-V are not available on this PC. T15 uses a VM with no network adapter. |
+| Q3 | Which BitLocker protector is in use? | D9, S6 | The owner reports no BitLocker PIN at boot. S6 is closed, and a remote **Restart** is not blocked. |
 
 ## Connection design
 
 ### If open-source additions are required
+
+**Not selected (Rev 5).** D2 selects Tailscale. This section is kept for the record only.
 
 First check whether the router can host a [WireGuard][wg-how] endpoint reachable from mobile data. If so, give the phone a unique peer identity. Route only the PC’s private address through the tunnel. Enforce TCP 443 at the router and PC. A tunnel route alone cannot restrict ports. Verify that Windows can distinguish this peer from ordinary LAN traffic. Reject a design that makes the entire LAN trusted.
 
@@ -93,6 +97,8 @@ If the router hosts the VPN, only the phone needs a VPN app. The PC still needs 
 An IPv4 address mismatch alone does not establish carrier-grade NAT. Check upstream routers, ISP information and IPv6 reachability. If there is no viable direct route, assess the cost and maintenance of a relay or self-hosted coordinator. Check phone client licensing, certificate trust and recovery separately. Headscale does not automatically provide the hosted service’s HTTPS or client features. Keep D2 open if no option meets all constraints. [WireGuard platforms][wg] · [Custom coordination server][ts-custom]
 
 ### If the owner accepts the Tailscale exception
+
+**Selected (Rev 5).** The owner accepted this exception on 16 December 2026.
 
 **Candidate to test.** Tailscale runs on **both** devices. The phone supplies the browser. Windows runs the VPN unattended, the private HTTPS proxy, MeshCentral and the local agent. No router change is planned.
 
@@ -222,7 +228,7 @@ This is a proposed order. **Phase 1 is incomplete. Phase 2 is under review. Rev 
 
 ## Acceptance tests
 
-**All tests are pending.** The network tests describe the Tailscale candidate. For WireGuard, replace grants and Serve with peer, routing and firewall checks. Keep the same access restrictions. Record results only in [the run log](#run-log). Use `PASS`, `FAIL`, `BLOCKED` or `N/A` with a reason. A missing test device or unavailable isolation environment means `BLOCKED`. Reserve `N/A` for an unselected feature. Always record which design and version the result covers.
+**All tests are pending.** The network tests describe the Tailscale design that D2 selected in Rev 5. Record results only in [the run log](#run-log). Use `PASS`, `FAIL`, `BLOCKED` or `N/A` with a reason. A missing test device or unavailable isolation environment means `BLOCKED`. Reserve `N/A` for an unselected feature. Always record which design and version the result covers.
 
 | ID | Exercise | Passing observation |
 | --- | --- | --- |
@@ -240,16 +246,16 @@ This is a proposed order. **Phase 1 is incomplete. Phase 2 is under review. Rev 
 | T12 | With a session open, revoke the test phone from a different trusted device. Separately exercise local emergency isolation with a pending retry. | Live control ends and a fresh login fails. Measure each separately against the one-minute target. Verify denial after reboot. Keep access off until the owner reauthorises it. |
 | T13 | Simulate repeated failures without corrupting production. Rehearse loss of the only phone. | Recovery reaches its cap and alerts if enabled. The owner can revoke access and recover MFA from a separate trusted device. |
 | T14 | Stop writes, create the encrypted snapshot and reopen the archive using separately stored recovery material. | Integrity passes. Identity, configuration, database and stored files are present. No plaintext copy remains in a shared location. |
-| T15 | Restore in isolation, then compare identities, account counts, device records and one harmless stored file. | Local authentication works. No contact with production, change to live files or persistent duplicate server remains. **Rev 4:** run it in Windows Sandbox with networking disabled or in a VM with no network adapter (M6). |
+| T15 | Restore in isolation, then compare identities, account counts, device records and one harmless stored file. | Local authentication works. No contact with production, change to live files or persistent duplicate server remains. **Rev 4:** run it in Windows Sandbox with networking disabled or in a VM with no network adapter (M6). **Rev 5:** VM only, because Sandbox is not available on this PC. |
 | T16 | Test each display, input, lock screen, terminal identity and a harmless file round-trip. Repeat after display sleep. | Both displays work individually. Actual terminal rights are recorded. The returned file hash matches. No UAC protections changed. |
 | T17 | With Wi-Fi off, connect, disable the phone VPN, then reconnect after 30 seconds in aeroplane mode. | Fresh access fails with VPN off. It works again over mobile data. Record time to recovery, aiming for one minute after connectivity returns. **Rev 4:** repeat on one network that blocks UDP (S5). |
-| T18 | Sign out, then restart Windows. Leave the PC at the sign-in screen with normal VPN settings. | From mobile data, the phone can open a fresh authenticated session and control the lock screen before anyone signs in locally. **Rev 4:** with a TPM-and-PIN protector, apply the D9 choice first (S6). |
+| T18 | Sign out, then restart Windows. Leave the PC at the sign-in screen with normal VPN settings. | From mobile data, the phone can open a fresh authenticated session and control the lock screen before anyone signs in locally. **Rev 4:** with a TPM-and-PIN protector, apply the D9 choice first (S6). **Rev 5:** no PIN prompt at boot, so this does not apply. |
 | T19 | Disconnect Ethernet for two minutes and restore it while the PC remains powered. | The local agent stays connected. The VPN and a new phone session recover without weakening the kill switch or changing firewall policy. |
 | T20 | Only with D9 approval, confirm off-PC disk recovery material, stop any local databases cleanly, verify they have stopped and shut down Windows fully before switching mains off and back on. | If selected, the PC powers up and passes T18. This simulates AC restoration after shutdown. Never cut power to running Windows. |
 
 ## Phone guide
 
-**Draft for the Tailscale option.** Use only in the agreed tests until handover. If D2 selects WireGuard, replace the enrolment, address, trust and revocation steps with the approved WireGuard procedure. Do not install both VPNs for this project.
+**Draft for the Tailscale option, selected under D2 (Rev 5).** Use only in the agreed tests until handover. Do not install both VPNs for this project.
 
 ### One-time setup
 
@@ -289,7 +295,7 @@ If the page fails, check VPN status, key expiry, the saved name and the PC’s p
 
 ## Evidence and history
 
-**Outstanding discovery.** Check disk encryption and independent recovery-key access, router control and upstream connectivity, the behaviour of other VPN clients before login, and current off-PC backup coverage. Keep any public addresses and key locations private. Record only the outcome. Router reachability primarily matters to the WireGuard branch. [BitLocker recovery][bitlocker]
+**Outstanding discovery.** Check disk encryption and independent recovery-key access, router control and upstream connectivity, the behaviour of other VPN clients before login, and current off-PC backup coverage. Keep any public addresses and key locations private. Record only the outcome. Router reachability mattered mainly to the WireGuard branch, which D2 closed (Rev 5). [BitLocker recovery][bitlocker]
 
 ### Run log
 
@@ -318,9 +324,9 @@ Rev 4 read these published sources without running them: `meshcentral@1.3.2` fro
 
 ## Next review
 
-**Review the design only.** Read this revision directly. Give one verdict of `APPROVE`, `REVISE` or `BLOCK` and identify its scope. Keep the decision IDs and test IDs stable. Do not infer the owner’s approval from agreement between reviewers. Rev 4 proposals come from one reviewer reading source, not running it. Challenge them, especially M3's reliance on Serve's header handling in the installed Tailscale build and M8's effect on D2.
+**Review the design only.** Read this revision directly. Give one verdict of `APPROVE`, `REVISE` or `BLOCK` and identify its scope. Keep the decision IDs and test IDs stable. Do not infer the owner’s approval from agreement between reviewers. Rev 4 proposals come from one reviewer reading source, not running it. Challenge them, especially M3's reliance on Serve's header handling in the installed Tailscale build. Rev 5 records owner decisions. The decisions are not open to review, but their consequences are.
 
-1. Can D2 meet the original software constraint and cost target on this router and phone? Identify the minimum fact needed to choose.
+1. D2 now selects Tailscale. What remains at risk from the original software preference or the no-recurring-fee target? Can the owner reach the identity provider to revoke the phone without the phone itself?
 2. Can the selected MeshCentral build preserve trusted local setup, browser HTTPS and agent-only TLS without allowing enrolment through the proxy? Specify the evidence that would reject the candidate.
 3. Can an intentional stop survive an in-progress retry, a VPN outage and a reboot? Identify which layer actually restarts each process.
 4. Can the owner revoke access and recover from loss of the phone without the phone, the remote session or the production PC? Can the restore drill run without reaching production?
