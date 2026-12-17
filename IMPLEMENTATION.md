@@ -1,0 +1,158 @@
+# After the review · the path to go-live
+
+**Current step 1 of 7 · Owner decisions needed**
+
+**Design freeze pending · Runbook not started · Production changes not approved**
+
+Start with [the eight open must-fixes and proposed ninth](#1-decide-every-finding). Decide the browser route and server-side session limit together. Those choices determine which components the runbook would need. Record a proposed route, an enforcement mechanism and the evidence needed to accept them. No PC change is needed to make these choices.
+
+[Final technical review](FINAL-REVIEW.md) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
+
+This is the versioned companion to the whiteboard *After the review: the path to go-live*, read on 16 December 2026. The seven steps below follow the board. Yellow marks the two decisions before runbook writing. The ten [engineering phases](README.md#phases) describe the work inside those steps. They are separate numbering systems.
+
+```mermaid
+flowchart TD
+    A["1 · Decide every finding"] -->|"No open must-fix"| B["2 · Approve the design"]
+    B -->|"Design frozen"| C["3 · Write the runbook"]
+    C -->|"Runbook approved"| D["4 · Rehearse in a lab VM"]
+    D -.->|Rehearsal fails| B
+    D -->|"Lab evidence accepted"| E["5 · Raise a change request"]
+    E -->|"Owner says go"| F["6 · Roll out in phases"]
+    F -->|"Acceptance tests pass"| G["7 · Hand over to operations"]
+    classDef next fill:#fff1ae,stroke:#8a6113,color:#312509
+    classDef later fill:#edf1f5,stroke:#657589,color:#182a3c
+    class A,B next
+    class C,D,E,F,G later
+```
+
+**How to advance.** Record the decision or observation in the private log, update the current step and next action there, then move the board marker. Use the same IDs in each place. If the records disagree, use the latest documented private decision and reconcile the board. The public copy is a design snapshot. A merge, tick or reviewer recommendation cannot approve a change or turn a test green.
+
+## 1. Decide every finding
+
+*Close the review on paper · Engineering phases 1–2 · Owner decides*
+
+Reconcile the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [Rev 6 proposals][rev6] and [this review](FINAL-REVIEW.md). The board calls for three reviews. Check the attribution of Rev 6 privately before counting it as the expected independent response. Add only missing findings or record an explicit owner waiver. Do not infer its verdict or commission another general review.
+
+**Open must-fix decisions.** Each row is a proposal for the owner. Accepting a correction closes its design question. It leaves the associated tests pending.
+
+| ID | Recommended disposition | What the owner needs to settle | Proof later |
+| --- | --- | --- | --- |
+| M1 | Accept with amendment | Closed registration, protected offline account creation and separate promotion, local MFA before exposure | T01–T03 |
+| M2 | Accept with amendment | One phone, entire policy checked, no reliance on client-supplied identity | T04–T06 |
+| M3 | Replace direct forwarding | One filtered browser route, independent local HTTPS recovery and direct local agent TLS | T02, T03, T05, T07, T08, T14 |
+| S7 | Raise priority | Choose an enforceable 30-minute boundary covering live connections and re-entry | T02, T05, T12 |
+| M4 | Replace live fetch | Verified offline staging, approved signing and timestamp policy, no unsigned fallback | T01, T08 |
+| M5 | Accept with amendment | Intentional stop wins, route-specific withdrawal, bounded recovery, separate incident cut-off | T09–T13 |
+| M6 | Accept with amendment | Encrypted off-PC backup, no-adapter restore and separate rehearsal environment | T14, T15 |
+| M7 | Accept | No default extra listeners, address drift or silent switch to another port | T01, T03 |
+| M9 | Accept with amendment | Coexistence test before MeshCentral, after permission to change each environment | T04, T18, T19 |
+
+**Other findings.** Keep earlier decisions and avoid counting S7 twice.
+
+| ID | Recommended disposition or recorded outcome |
+| --- | --- |
+| S1 | One server wrapper and one crash supervisor. Prove bounded retries and independently check readiness. |
+| S2 | Retain current power settings unless a failure justifies a change under D8–D9. |
+| S3 | Use versioned templates and one private evidence log. Keep secrets and raw operational records out of Git. |
+| S4 | Disable automatic downloads separately from polling, with 48 hours of observed evidence. |
+| S8 | Use a qualified Windows guest for full rehearsal. A Linux check covers only the data subset. |
+| M8, S5 | Resolved by D2. The chosen technology still needs T12, T13 and T17. |
+| S6 | Closed on the owner's no-PIN report. Disk recovery and actual reboot remain to be checked. |
+
+**Exit** · Every finding has a disposition. Record `ACCEPT` with the correction, `REJECT` with evidence and reason, or `DEFER` with a named risk owner, mitigation and review date. A deferred must-fix still blocks freeze. No unresolved mandatory requirement can be waived by relabelling it.
+
+## 2. Approve the design
+
+*Close the review on paper · Engineering phases 1–2 · Owner signs*
+
+Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Close Gate A (D1) before Gate B (D3–D7). Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
+
+| Decision | Freeze record |
+| --- | --- |
+| D1, D3 | Pin the Windows launch mode, wrapper, service identities, permissions and retry owner for each component. |
+| D4 · Q6 | Define permitted traffic, required staging and the VPN-only stop condition. No weakening existing protection. |
+| D5 | Specify enabled desktop, terminal and file privileges, session visibility, and what ends a session on every channel. |
+| D6 · Q4 | Select the browser gateway, exact local recovery method, session enforcement, DNS and certificate lifecycle. Approve public certificate-name disclosure separately. |
+| D7 · Q5 | Define one device, initial denial, independent identity-provider access and the lost-phone procedure. At Gate B, verify fresh authentication from a separate trusted device without the phone. Keep live revocation tests for the authorised trials. |
+| D10 · Q7 | Name the encryption method, independent media, licensed guest, hypervisor, isolation, restore scope and cleanup. |
+
+**Threat model to sign.** Treat the privileged agent, administrator session and recovery material as capable of controlling the whole PC. Check a lost unlocked phone, an unintended peer, misleading proxy identity, an untrusted local process, a compromised service, provider failure and a stolen backup. For each record prevention, detection, containment and residual risk. A terminal on the PC still has local reach even if other apps have no direct phone route.
+
+**Supplier check.** Confirm [Personal eligibility and cost][pricing], proprietary dependencies, the identity provider and independent recovery, [certificate transparency][https], expiry, and [revocation limits during an outage][outage]. Record the exit plan if terms or availability change. Require an independent destination for alerts and audit copies which the server cannot delete.
+
+**Exit** · The risk owner signs a specific private design commit, endpoint map, threat model, supplier review and test plan. Name any assumptions left for the lab and the failure that would invalidate each. Unselected software or an unspecified security control is a design decision still open. Only then begin step 3.
+
+## 3. Write the runbook
+
+*Prepare outside production · Runbook author and independent checker*
+
+Use the frozen design only. For each phase specify environment, prerequisites, operator, exact versioned command or UI action, expected observation, evidence ID, stop condition, rollback and rollback check. Mark irreversible actions before the point of consent. Separate lab variables and real settings. Keep passwords, private endpoints, keys, enrolment material and original logs out of Git.
+
+**Exit** · A peer checks the procedure and rollback like a code change. The owner approves a pinned runbook revision for lab use only. The design review does not grant that approval.
+
+## 4. Rehearse in a lab VM
+
+*Prepare outside production · Lab operator with the owner's permission*
+
+Use a disposable Windows environment, test identities, synthetic files and an isolated test network for live routing tests. No production identity or access to the real PC. Keep the **T15 restore guest offline**, with no virtual network adapter or writable production shares. It cannot double as a connected copy of a restored system.
+
+Cover every ID in the [acceptance catalogue](README.md#acceptance-tests). Capture lab observations and target-PC obligations separately.
+
+| Tests | Evidence required before the change | Evidence reserved for the actual PC |
+| --- | --- | --- |
+| T01–T03 | Clean installation, permissions, first login, real session cut-off, listeners, port collision, cold start and rollback | Effective Windows rights, actual sockets and local recovery |
+| T04–T08 | Denial before grant, second peer denied, correct browser identity, separate authenticated agent, rotation, offline start and S4 observation | Actual policy, phone, LAN, existing applications, certificate and installed agent |
+| T09–T13 | Isolated fault and maintenance rehearsals, bounded recovery, active and fresh session cut-off, lost-phone recovery | Supervised verification of installed recovery and revocation using test identities where needed |
+| T14–T15 | Encrypted lab snapshot, offline restore, local authentication and cleanup, including the 24-hour backup check | Real encrypted backup and isolated verification, never a second live identity |
+| T16–T19 | Rehearse control, file integrity, network loss, restart and reauthentication on the lab setup | Physical displays, carrier, UDP-restricted network, pre-login, real VPN coexistence and Ethernet loss |
+| T20 | Review the shutdown, recovery and rollback procedure only | Physical mains-return check only if D9 selects it and it is safe |
+
+**Exit** · Every applicable lab check passes, especially M3 end to end, and rollback works. A lab-only success never grants a PC pass. Carry genuinely hardware-only observations into the change request as explicit checkpoints. A missing lab prerequisite is `BLOCKED`. On rehearsal failure **return to step 2**, record the failed assumption, revise and reapprove the affected design and runbook, then repeat affected tests.
+
+## 5. Raise a change request
+
+*Production approval · Owner acts as the change authority for this personal system*
+
+Record scope, exact revisions, risk and impact, lab evidence, deferred physical checks, time slot, on-site operator, independent recovery device, prior state, rollback trigger, last safe rollback time and how recovery will be verified. Confirm a usable backup before risking existing data. Separate approval for a supervised phone trial from permission for routine access.
+
+**Exit** · Explicit, dated `GO` for the specified change window. `NO-GO`, expiry, a material change or missing recovery access keeps the route closed. A different version needs fresh consideration.
+
+## 6. Roll out in phases
+
+*Production · Owner or explicitly delegated operator, with someone at the PC*
+
+1. Reconfirm phases 1–2. Start with the approved VPN-only coexistence check, including before login and after network loss, with no admin app exposed. Stop if existing protection or recovery breaks.
+2. Complete phases 3–4 locally with no phone route. Verify the first backup, local isolation and rollback before trial access.
+3. Use **temporary, supervised** access for phases 5–9 only when the test needs it. Withdraw it between trials. Record each reauthorisation. Repeat the affected checks after fixes, restarts, revocation or configuration changes.
+4. Close the route for phase 10 restore verification. Reconcile the evidence and repeat relevant checks on the final configuration. **Routine phone access is the last release action** and requires explicit owner acceptance.
+
+**Stop on the first FAIL.** Withdraw trial access, contain any exposure, preserve evidence, use the approved rollback, verify local recovery and record the result. Required `BLOCKED` checks also stop progression. Return design failures to step 2, procedure errors to step 3 and changed production scope to step 5 after rehearsal.
+
+**Exit** · Every required T01–T20 result is evidenced for its intended scope. Only an unselected feature may be `N/A`, with the owner's reason. No uncontained risk, missing approval or outstanding mandatory check.
+
+## 7. Hand over to operations
+
+*Operations · Named owner*
+
+Verify alert delivery independently of the PC, audit copies protected against deletion by the service, update and rollback ownership, backup and restore cadence, certificate and device expiry reminders, lost-phone instructions accessible offline, and periodic device and access reviews. Record who acts when nobody is at home. Confirm the operator can recover without the phone. Give each recurring check an owner and next due date.
+
+**Exit** · Hold a post-go-live review. Record the date, owner, unexpected behaviour, access list, failed or slow recoveries and any action with a due date. Reopen only the affected step when something changes.
+
+## Private records
+
+Use these fields in the private project. The public checklist holds no live owners, hostnames, addresses, credentials, raw logs or evidence locations.
+
+| Record | Fields to complete privately |
+| --- | --- |
+| Finding | ID · source revision · disposition · rationale · correction · risk owner · due date if deferred · linked tests |
+| Decision | D/Q IDs · choice · residual risk · owner · UK date · frozen commit · rollback or irreversible consequence |
+| Test | T ID · lab or PC · phase · builds · expected · observed · duration · PASS / FAIL / BLOCKED / N/A · redacted reference · rollback |
+| Change | Scope · risk · window · operator · lab evidence · rollback trigger and deadline · owner GO / NO-GO · outcome |
+| Handoff | Board step · engineering phase · last verified evidence · unresolved IDs · next action · who decides · condition to proceed |
+
+[rev4]: https://github.com/wanwuwi/remote-admin-review/commit/cf45452
+[rev5]: https://github.com/wanwuwi/remote-admin-review/commit/991efeb
+[rev6]: https://github.com/wanwuwi/remote-admin-review/commit/b4213b7
+[pricing]: https://tailscale.com/pricing
+[https]: https://tailscale.com/docs/how-to/set-up-https-certificates
+[outage]: https://tailscale.com/docs/reference/coordination-server-down
