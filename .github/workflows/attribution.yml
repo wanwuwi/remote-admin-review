@@ -1,7 +1,8 @@
 name: Attribution
 
-# Fails a pull request unless its description has a "Contributed by:" line
-# and every non-merge commit ends with a "Contributed-by:" trailer.
+# Fails a pull request unless its description has a "Contributed by:" line,
+# every non-merge commit ends with a "Contributed-by:" trailer, and every
+# review file follows reviews/README.md.
 # Uses no third-party actions and only read permissions.
 
 on:
@@ -34,6 +35,7 @@ jobs:
           echo "Pull request contributed by: $name"
 
       - name: Every commit names its contributor
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,3 +71,83 @@ jobs:
             exit 1
           fi
           echo "All $checked commits name who wrote them."
+
+      - name: Review files follow reviews/README.md
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          field() {
+            local value
+            value=$(printf '%s\n' "$header" | sed -n -E "s/^$1:[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\1/Ip")
+            value=${value%%$'\n'*}
+            value=$(printf '%s' "$value" | sed -E "s/^['\"](.*)['\"]$/\1/")
+            printf '%s' "$value"
+          }
+          is_review() { [[ "$1" == reviews/* && "$1" != "reviews/README.md" ]]; }
+
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" \
+            --jq '.[] | [.status, .filename, (.previous_filename // "-")] | @tsv')
+          checked=0
+          problems=0
+          while IFS=$'\t' read -r status path previous; do
+            [ -n "$path" ] || continue
+            if is_review "$previous" && [ "$previous" != "$path" ]; then
+              echo "::error file=$previous::Reviews are records and cannot be moved. Add a new review file instead."
+              problems=$((problems + 1))
+            fi
+            is_review "$path" || continue
+            checked=$((checked + 1))
+            if ! [[ "$path" =~ ^reviews/REVIEW-rev[0-9]+-([a-z0-9]+(-[a-z0-9]+)*)\.md$ ]]; then
+              echo "::error file=$path::Name review files reviews/REVIEW-rev<N>-<name>.md, with the name in lower case."
+              problems=$((problems + 1))
+              continue
+            fi
+            slug=${BASH_REMATCH[1]}
+            if [ "$status" != "added" ]; then
+              echo "::error file=$path::Reviews are records and cannot be $status. Add a new review file instead."
+              problems=$((problems + 1))
+              continue
+            fi
+            content=$(gh api "repos/$REPO/contents/$path?ref=$HEAD_SHA" --jq .content | base64 -d)
+            if ! header=$(printf '%s\n' "$content" | awk '
+                { sub(/\r$/, "") }
+                NR == 1 { if ($0 == "---") { inside = 1; next } bad = 1 }
+                inside && $0 == "---" { inside = 0; done = 1; next }
+                inside { print }
+                END { if (bad || !done) exit 1 }'); then
+              echo "::error file=$path::Start the review with the header between --- lines shown in reviews/README.md."
+              problems=$((problems + 1))
+              continue
+            fi
+            reviewer=$(field reviewer)
+            date=$(field date)
+            basis=$(field basis)
+            verdict=$(field verdict)
+            verdict=${verdict^^}
+            expected=$(printf '%s' "$reviewer" | tr '[:upper:]' '[:lower:]' | sed -E 's/[[:space:]]+/-/g')
+            fault=""
+            if [ -z "$reviewer" ]; then
+              fault="$fault reviewer is missing;"
+            elif [ "$expected" != "$slug" ]; then
+              fault="$fault reviewer '$reviewer' does not match the file name;"
+            fi
+            [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fault="$fault date must be YYYY-MM-DD;"
+            [[ "$basis" =~ ^[0-9a-fA-F]{7,40}$ ]] || fault="$fault basis must be a commit hash;"
+            [[ "$verdict" =~ ^(APPROVE|REVISE|REJECT)$ ]] || fault="$fault verdict must be APPROVE, REVISE or REJECT;"
+            if [ -n "$fault" ]; then
+              echo "::error file=$path::Header problems:$fault"
+              problems=$((problems + 1))
+            else
+              echo "$path: $reviewer reviewed $basis on $date, verdict $verdict"
+            fi
+          done <<< "$files"
+          if [ "$problems" -gt 0 ]; then
+            echo "::error::$problems review file problems. See reviews/README.md."
+            exit 1
+          fi
+          echo "Review files checked: $checked"
