@@ -4,9 +4,9 @@
 
 **Design freeze pending · Runbook not started · Production changes not approved**
 
-Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design): screen gateway candidates against the [gateway requirements](README.md#gateway-requirements), close D1, then select one under D6 and settle the rest of Gate B, with D10 brought forward. The screening is drafted in the [gateway feasibility note](GATEWAY-FEASIBILITY.md) for review. No PC change is needed to make these choices.
+Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design): screen gateway candidates against the [gateway requirements](README.md#gateway-requirements), close D1, then select one under D6 and settle the rest of Gate B, with D10 brought forward. The screening is in the [gateway feasibility note](GATEWAY-FEASIBILITY.md), reviewed and corrected. A teardown experiment outside the PC comes first once the owner approves its direction. No PC change is needed to make these choices.
 
-[Gateway feasibility, Rev 9](GATEWAY-FEASIBILITY.md) · [Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
+[Gateway feasibility, Rev 9](GATEWAY-FEASIBILITY.md) · [Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 and Rev 9 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
 
 This is the versioned companion to the whiteboard *After the review: the path to go-live*, read on 16 December 2026 and updated on 17 December 2026. The seven steps below follow the board. Step 1 is done, and yellow marks the current step. The ten [engineering phases](README.md#phases) describe the work inside those steps. They are separate numbering systems.
 
@@ -65,11 +65,13 @@ This step reconciled the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [
 
 **Rev 8 review.** The two [reviews of Rev 8](reviews/) returned REVISE. On 17 December 2026 the owner accepted every finding: one gateway deadline, ingress rules with the gateway's sign-in on the phone entry only, both sign-in layers through operations, the M5 cut-off proof, the M9 rollback triggers, and corrections to evidence, signing, order and S8. This revision folds them in. General design review ends here.
 
+**Rev 9 review.** The two [reviews of Rev 9](reviews/) returned REVISE on gateway feasibility. On 17 December 2026 the owner accepted every finding. Cancellation alone does not end a stream, so a minimal gateway must close each session's connections itself, and a teardown experiment outside the PC comes first. The gateway also needs single-use recovery codes and TOTP replay protection, with one protected state file. B stays only as an alternative for sign-in. A second sign-in ends the earlier session. Revocation without the phone is open under D6. Classifications, headers, cookies, service supervision, build and exclusions are corrected. Evidence that only a build or the lab can give stays with its tests.
+
 ## 2. Approve the design
 
 *Close the review on paper · Engineering phases 1–2 · Owner signs*
 
-Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Screen gateway candidates against S7 and M3 first, then close Gate A (D1) before selecting under D6 in Gate B (D3–D7). The [gateway feasibility note](GATEWAY-FEASIBILITY.md) does the screening, recommends a gateway and sets out its D1 implications, for review and the owner's decision. Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
+Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Screen gateway candidates against S7 and M3 first, then close Gate A (D1) before selecting under D6 in Gate B (D3–D7). The [gateway feasibility note](GATEWAY-FEASIBILITY.md) does the screening, recommends a gateway and sets out its D1 implications, for review and the owner's decision. If the owner approves its direction, a teardown experiment outside the PC comes before the gateway's specification joins the frozen design. Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
 
 | Decision | Freeze record |
 | --- | --- |

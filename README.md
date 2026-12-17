@@ -1,14 +1,14 @@
 # Remote administration from a phone
 
-**Revision 9 · Gateway feasibility for review · Windows, MeshCentral and private Tailscale Serve**
+**Revision 9 · Reviewed and corrected · Windows, MeshCentral and private Tailscale Serve**
 
-**Step 1 is closed.** On 17 December 2026 the owner accepted every review finding as Rev 7 recommended. The next action is [step 2](IMPLEMENTATION.md#2-approve-the-design): screen gateway candidates against the [gateway requirements](#gateway-requirements), close D1, then select one under D6 and settle the rest of D3–D7 and D10. The [gateway feasibility note](GATEWAY-FEASIBILITY.md) drafts that screening for review. Runbook writing comes after design approval. No deployment is authorised.
+**Step 1 is closed.** On 17 December 2026 the owner accepted every review finding as Rev 7 recommended. The next action is [step 2](IMPLEMENTATION.md#2-approve-the-design): screen gateway candidates against the [gateway requirements](#gateway-requirements), close D1, then select one under D6 and settle the rest of D3–D7 and D10. The [gateway feasibility note](GATEWAY-FEASIBILITY.md) records that screening, reviewed and corrected. Runbook writing comes after design approval. No deployment is authorised.
 
 | Start here | Use it for |
 | --- | --- |
 | [Seven-step implementation board](IMPLEMENTATION.md) | Current step, decisions, lab and production gates, failure path and handover |
 | [Gateway feasibility](GATEWAY-FEASIBILITY.md) | Rev 9's screening of gateway candidates against S7 and M3, its recommendation and what it means for D1 |
-| [Rev 7 final review](FINAL-REVIEW.md) · [Rev 8 reviews](reviews/) | Rev 7's review from before step 1, kept unchanged, and the two reviews of Rev 8 |
+| [Rev 7 final review](FINAL-REVIEW.md) · [Rev 8 and Rev 9 reviews](reviews/) | Rev 7's review from before step 1, kept unchanged, and the reviews of Rev 8 and Rev 9 |
 | [Decisions](#decisions) · [Routes](#connection-design) · [Phases](#phases) · [Tests](#acceptance-tests) | Proposed design to freeze, subject to the owner's decisions |
 | [Phone](#phone-guide) · [Cut-off](#emergency-access-cut-off) · [Restore](#backup-and-restore) | Outcomes the private runbook must cover |
 | [Rev 6 at 289922a][base] | Unmodified review history, alternative designs, candidate JSON and original evidence |
@@ -45,7 +45,7 @@ The owner records the choice, date, evidence, scope and rollback under the origi
 | B · D3 | Identities | Test a restricted virtual service account for the server, a separate restricted gateway identity and a privileged Windows agent. Record exact file access. |
 | B · D4 | Traffic and existing VPN | Lock down the complete policy before enrolment. Keep the existing VPN protections. **Q6 answered under M9:** the first PC change is a Tailscale-only trial with no admin route. Roll it back on any coexistence conflict: initial denial failing, the existing VPN losing any protection, either VPN failing before login, or connectivity not recovering two minutes after the link drops. Keep local use only until an alternative is approved. Record the staging traffic separately. Signing needs no network access. |
 | B · D5 | Remote authority | Decide which features remain continuously enabled and how local users see sessions. **Set by S7:** the gateway ends every control and data channel 1,800 seconds after its MFA, and at once on logout or revocation. Confirm terminal identity and privilege. |
-| B · D6 | Browser trust | **Route chosen under M3:** Q4 option A, with the gateway's own sign-in on the phone entry only. Screen candidates against the [gateway requirements](#gateway-requirements) before D1 closes, then select one here with its local recovery origin and certificate lifecycle. Rev 9's [screening](GATEWAY-FEASIBILITY.md) found no off-the-shelf product that meets S7 on Windows and recommends a minimal gateway. Approve a non-identifying device name before [public certificate logging][ts-https]. |
+| B · D6 | Browser trust | **Route chosen under M3:** Q4 option A, with the gateway's own sign-in on the phone entry only. Screen candidates against the [gateway requirements](#gateway-requirements) before D1 closes, then select one here with its local recovery origin and certificate lifecycle. Rev 9's [screening](GATEWAY-FEASIBILITY.md) found that no screened off-the-shelf option demonstrated S7 on Windows. It keeps a minimal gateway as the provisional choice, to be tested for teardown first, and leaves revocation without the phone to be settled here. Approve a non-identifying device name before [public certificate logging][ts-https]. |
 | B · D7 | Device and revocation | One untagged phone, private TCP 443 only. Require independent identity-provider access and both live and new session denial. |
 | C · D8 | Power | Try existing display and sleep behaviour first. Change one setting only for a demonstrated need. |
 | C · D9 | Power restoration | Optional. Check the recovery key without the phone and prior firmware setting. No weakening disk protection. |
@@ -309,7 +309,7 @@ Static reading of the MeshCentral 1.3.2 package and cookie-session 2.1.1 on 17 D
 
 ## Next review
 
-General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 is the first: it is reviewed for gateway feasibility only. Next, [approve and freeze the design](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
+General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 was the first, reviewed for gateway feasibility only, and its reviews are folded in. Next, [approve and freeze the design](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
 
 [base]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md
 [answers]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md#decisions
