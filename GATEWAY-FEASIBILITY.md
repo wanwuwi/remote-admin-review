@@ -16,7 +16,7 @@ After an upgrade, a proxy copies bytes in both directions until something closes
 
 | What ends the tunnel | Go 1.27.5 `httputil` | Caddy 2.11.9 `reverseproxy` |
 | --- | --- | --- |
-| Either peer closing, or an I/O error, once both copy loops have stopped | [882–886][g-wait], [890–926][g-copy] | [242–278][c-wait] |
+| Either peer closing, or an I/O error. The handler returns when either copy loop fails or both finish cleanly. | [882–887][g-wait], [890–926][g-copy] | [242–278][c-wait] |
 | Cancelling the request's context, which closes the **backend** connection only. The client connection closes when the handler returns. | [847–857][g-cancel], [863][g-close] | [156–174][c-cancel] |
 | `stream_timeout`, a timer that starts when that stream is upgraded | None | [227–232][c-timeout] |
 | Unloading the configuration, unless `stream_close_delay` postpones it | None | [476–490][c-unload], [186–203][c-opts] |
@@ -24,7 +24,7 @@ After an upgrade, a proxy copies bytes in both directions until something closes
 
 Sign-in runs before the upgrade, and the shortlisted products' sign-in code never sees the stream afterwards. A per-stream timer is the per-connection cap that S7 rules out.
 
-Cancellation is a stop signal, not proof that a stream has ended. It closes the backend at once, but the phone-side socket closes only when both copy loops have stopped. If the phone stops reading, one loop waits in a write to it and the other in a read from it, and closing the backend wakes neither. After a clean half-close, one direction stays open. Go clears socket deadlines when it hands a connection over ([318–327][g-hijack]). An ordinary response blocked writing to the phone is not interrupted either ([725–753][g-write]), and graceful server shutdown leaves upgraded connections open ([3268–3272][g-shutdown]).
+Cancellation is a stop signal, not proof that a stream has ended. It closes the backend at once, but the phone-side socket closes only when the handler returns, which needs either copy loop to fail or both to finish cleanly. If the phone stops reading, one loop waits in a write to it and the other in a read from it, and closing the backend wakes neither. After a clean half-close, one direction stays open. Go clears socket deadlines when it hands a connection over ([318–327][g-hijack]). An ordinary response blocked writing to the phone is not interrupted either ([725–753][g-write]), and graceful server shutdown leaves upgraded connections open ([3268–3272][g-shutdown]).
 
 **How C would end them.**
 
@@ -48,7 +48,7 @@ In C, sessions and sign-in state have different needs.
 | Recovery codes, as hashes, and which are used | Protected state file | Kept, so a used code stays used | Single-use codes in the account checks |
 | Failed attempts and lockout | Protected state file | Kept, so a restart cannot reset them | T13 |
 
-The gateway checks and records a TOTP step, a recovery code or a failed attempt under one lock, so two simultaneous submissions of one code give one success. If the state file cannot be read or written, the gateway refuses sign-in rather than forget what it holds. The file sits in its own non-executable folder, separate from the read-only binary, configuration and certificate key, and is covered by the encrypted backups in T14 and T15.
+The gateway checks and records a TOTP step, a recovery code or a failed attempt under one lock, so two simultaneous submissions of one code give one success. If the state file cannot be read or written, the gateway refuses sign-in rather than forget what it holds. The file sits in its own non-executable folder, separate from the read-only binary, configuration and certificate key, and is covered by the encrypted backups in T14 and T15. Restoring an older backup must never bring back a used recovery code or revoked access. On any restore or rebuild, the gateway's recovery codes, TOTP seed and password are replaced rather than trusted from the backup, and T15 checks this.
 
 ## Revocation without the phone
 
@@ -58,7 +58,7 @@ The lost-phone procedure revokes gateway sessions from an independent trusted de
 - In C, gateway sessions end at their deadline, on sign-out or replacement from the phone, or when someone at the PC stops the gateway. In A and B, signed tokens also survive a restart.
 - Keeping gateway access off through a reboot needs the local cut-off (M5) or a persistent deny that someone can set without the phone.
 
-This is **unresolved** for every option and is settled under D6. T04, T11, T12 and T13 measure cut-off and fresh denial at both layers, including after a reboot with no phone available.
+This is **unresolved** for every option, and D6 stays open until it is settled. T04, T11, T12 and T13 measure cut-off and fresh denial at both layers, including after a reboot with no phone available.
 
 ## Shortlist
 
@@ -78,7 +78,7 @@ This is **unresolved** for every option and is settled under D6. T04, T11, T12 a
 | **S7** · Original deadline kept across a gateway restart, or deny | **Supported** for existing expiry only. Tokens keep their signed expiry and refresh sessions their absolute expiry, or lose it with the in-memory store. Earlier denials, such as a sign-out, are not kept. | **To verify**, including earlier denials | **To verify**, new code. Sessions exist only in memory, so a restart denies and needs fresh MFA, once the old process has gone (D1). |
 | **S7** · Own cookies `Secure`, `HttpOnly` and `SameSite`, removed before forwarding | **To verify.** The access cookie is Secure and HttpOnly unless configured insecure, with SameSite configurable ([29–71][a-cookie]). The sandbox and session cookies set no SameSite ([146–186][a-cookie2]), and stripping removes only the accepted token ([333–385][a-strip]). | **To verify.** The module must remove every portal cookie. | **To verify**, new code. One cookie with all three flags, removed from `Cookie` when the request is rewritten. |
 | **Screening** · A desktop opened at 29:50 gets only 10 s | **No.** It runs until closed or until its own timer fires. | **To verify** | **To verify.** The first experiment. |
-| **M3** · Two entries: the phone behind Serve, and loopback HTTPS recovery with its own certificate | **Supported.** Two sites on separate loopback listeners. | As A | **To verify**, new code. Two listeners, both HTTP/1.1 only. Go 1.27 offers no WebSockets over HTTP/2 unless enabled ([44–60][g-h2]), and pinning HTTP/1.1 ([Protocols][g-protocols]) keeps one protocol and per-connection control. |
+| **M3** · Two entries: the phone behind Serve, and loopback HTTPS recovery with its own certificate | **Supported.** Two sites on separate loopback listeners. | As A | **To verify**, new code. Two entry listeners and a separate loopback health listener, all HTTP/1.1 only. Go 1.27 offers no WebSockets over HTTP/2 unless enabled ([44–60][g-h2]), and pinning HTTP/1.1 ([Protocols][g-protocols]) keeps one protocol and per-connection control. |
 | **M3** · Gateway sign-in on the phone entry only | **Supported.** Authorisation configured on the phone site only. | As A | **To verify**, new code. Sign-in check on the phone listener only. |
 | **M3** · Route and upgrade allowlist per entry, refusing agent, MQTT and anything unlisted | **To verify.** Path and header matchers exist, but the complete allowlist needs T05. | As A | **To verify**, new code. A fixed route table per listener, refusing by default. |
 | **M3** · Wrong `Host`, no HTTPS, and missing, repeated or unapproved forwarding headers rejected | **To verify.** The checks must run before the plugin, which rewrites forwarding headers during authorisation ([27–50][a-normalise]). | As A | **To verify**, new code. Explicit checks before forwarding, rejecting repeated and comma-joined values. |
@@ -133,10 +133,10 @@ D1 asks for a pinned Windows service set-up and a separate recovery owner for th
 - **One wrapper type.** Run the gateway under the same pinned [WinSW 2.15.0][winsw] as the server, so the binary needs no Windows service code. It starts no child process, so the parent launch question does not arise for it. WinSW stops it by sending Ctrl+C, waiting its stop timeout and then killing it ([52–92][w-stop]). The gateway treats Ctrl+C as a stop request and ends every session and closes its sockets well within that timeout. Go's own service support is the alternative, removing this service's wrapper but adding Windows-specific code to the security binary.
 - **One crash supervisor (S1).** Windows service control is the only crash supervisor, through WinSW's failure actions: restarts after, for example, 10 and then 30 seconds, a final entry of no action, because WinSW otherwise repeats the last action, and a stated reset period ([failure actions][w-failure]). Whether recovery fits T09's two minutes is a lab result.
 - **Exit codes.** WinSW reports an exit with code 0 as a clean stop, which triggers no failure action ([394–416][w-exit]). The gateway exits with 0 only after a requested stop, and with an error code otherwise.
-- **Readiness.** WinSW reports the service running once it has started the process ([264–274][w-start]). The gateway counts as ready only when it owns both exact listeners and its upstream check passes. If a listener is taken, it exits with an error and the route stays withdrawn (T03).
+- **Readiness.** WinSW reports the service running once it has started the process ([264–274][w-start]). The gateway counts as ready only when it owns all three exact listeners, the phone entry, the local recovery entry and the separate health listener, and its upstream check passes. If any of the three is taken, it exits with an error and the route stays withdrawn (T03).
 - **A restart revokes, once the old process has gone.** Each start begins with no sessions. A restart counts as revocation only after the old gateway process is confirmed gone, because a wrapper failure can leave it running ([runaway processes][w-orphan]).
 - **Identity, for D3.** Its own restricted virtual service account. It reads its binary, configuration and certificate key, writes only its logs and its state folder, which is not executable, and has no rights over MeshCentral's files or service.
-- **Health.** A loopback readiness check on its own listener, never on the phone entry, covering both listeners and the upstream, with no session data in its answer.
+- **Health.** A loopback readiness check on its own listener, never on the phone entry, covering the two entry listeners and the upstream, with no session data in its answer.
 - **Build.** Built offline, outside the service folders, from a pinned `go.mod` and `go.sum` with `-mod=readonly` and `-trimpath`. The full SHA-384 is recorded privately, as the package checks require.
 - **Updates and rollback.** Rebuild when a Go or `x/crypto` security release affects the gateway, keep the previous binary and record hashes privately.
 - **Recovery owner.** The owner. Both entries live in the gateway, so a stopped gateway also closes local recovery. D6's console repair procedure must therefore work with the gateway stopped.
@@ -167,7 +167,7 @@ Each decision is recorded privately, as for step 1.
 
 Dates are commit dates. Release pages can show a later publication date: caddy-security v1.8.1 was published on 1 December 2026 (UTC). Documentation was read on 17 December 2026. Line counts are non-blank lines in non-test `.go` files at these tags. Commit and tag counts cover 17 December 2025 to 17 December 2026.
 
-[g-wait]: https://github.com/golang/go/blob/f5502b774a978526436e7e00b1ddcdd37467d183/src/net/http/httputil/reverseproxy.go#L882-L886
+[g-wait]: https://github.com/golang/go/blob/f5502b774a978526436e7e00b1ddcdd37467d183/src/net/http/httputil/reverseproxy.go#L882-L887
 [g-copy]: https://github.com/golang/go/blob/f5502b774a978526436e7e00b1ddcdd37467d183/src/net/http/httputil/reverseproxy.go#L890-L926
 [g-cancel]: https://github.com/golang/go/blob/f5502b774a978526436e7e00b1ddcdd37467d183/src/net/http/httputil/reverseproxy.go#L847-L857
 [g-close]: https://github.com/golang/go/blob/f5502b774a978526436e7e00b1ddcdd37467d183/src/net/http/httputil/reverseproxy.go#L863
