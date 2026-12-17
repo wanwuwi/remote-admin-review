@@ -4,9 +4,9 @@
 
 **Design freeze pending · Runbook not started · Production changes not approved**
 
-Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design): screen gateway candidates against the [gateway requirements](README.md#gateway-requirements), close D1, then select one under D6 and settle the rest of Gate B, with D10 brought forward. No PC change is needed to make these choices.
+Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design): screen gateway candidates against the [gateway requirements](README.md#gateway-requirements), close D1, then select one under D6 and settle the rest of Gate B, with D10 brought forward. The screening is drafted in the [gateway feasibility note](GATEWAY-FEASIBILITY.md) for review. No PC change is needed to make these choices.
 
-[Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
+[Gateway feasibility, Rev 9](GATEWAY-FEASIBILITY.md) · [Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
 
 This is the versioned companion to the whiteboard *After the review: the path to go-live*, read on 16 December 2026 and updated on 17 December 2026. The seven steps below follow the board. Step 1 is done, and yellow marks the current step. The ten [engineering phases](README.md#phases) describe the work inside those steps. They are separate numbering systems.
 
@@ -69,7 +69,7 @@ This step reconciled the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [
 
 *Close the review on paper · Engineering phases 1–2 · Owner signs*
 
-Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Screen gateway candidates against S7 and M3 first, then close Gate A (D1) before selecting under D6 in Gate B (D3–D7). Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
+Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Screen gateway candidates against S7 and M3 first, then close Gate A (D1) before selecting under D6 in Gate B (D3–D7). The [gateway feasibility note](GATEWAY-FEASIBILITY.md) does the screening, recommends a gateway and sets out its D1 implications, for review and the owner's decision. Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
 
 | Decision | Freeze record |
 | --- | --- |
