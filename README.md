@@ -1,8 +1,8 @@
 # Remote administration from a phone
 
-**Revision 7 · Public design review · Windows, MeshCentral and private Tailscale Serve**
+**Revision 8 · Draft for review · Windows, MeshCentral and private Tailscale Serve**
 
-**REVISE before design freeze.** This final review is complete. The next action is for the owner to [decide the findings](IMPLEMENTATION.md#1-decide-every-finding), starting with how the phone browser reaches MeshCentral and how a session ends. Runbook writing comes after design approval. No deployment is authorised.
+**Step 1 is closed.** On 17 December 2026 the owner accepted every review finding as Rev 7 recommended. The next action is [step 2](IMPLEMENTATION.md#2-approve-the-design): choose a gateway that meets the [gateway requirements](#gateway-requirements) and settle D1, D3–D7 and D10. Runbook writing comes after design approval. No deployment is authorised.
 
 | Start here | Use it for |
 | --- | --- |
@@ -11,8 +11,9 @@
 | [Decisions](#decisions) · [Routes](#connection-design) · [Phases](#phases) · [Tests](#acceptance-tests) | Proposed design to freeze, subject to the owner's decisions |
 | [Phone](#phone-guide) · [Cut-off](#emergency-access-cut-off) · [Restore](#backup-and-restore) | Outcomes the private runbook must cover |
 | [Rev 6 at 289922a][base] | Unmodified review history, alternative designs, candidate JSON and original evidence |
+| [Contributing](CONTRIBUTING.md) · [Reviews](reviews/README.md) | How every change names its author and how a revision is reviewed before merging |
 
-**Status on 16 December 2026.** Only D0 and D2 are approved. Q1–Q3 are answered. The changes below are proposed corrections. All T01–T20 remain pending. Rev 2 recorded no installed remote administration stack. This review did not inspect the live host or change it. Merging documentation is not consent to install, configure, enrol or expose a service.
+**Status on 17 December 2026.** D0 and D2 are approved, every review finding has a decision, and Q1–Q3 and Q6 are answered. D1, D3–D7 and D10 remain open. All T01–T20 remain pending. Rev 2 recorded no installed remote administration stack. This review did not inspect the live host or change it. Merging documentation is not consent to install, configure, enrol or expose a service.
 
 ## Scope and constraints
 
@@ -28,7 +29,7 @@ The owner wants to control the Windows desktop, use a terminal, transfer files a
 
 [Disposition register](IMPLEMENTATION.md#1-decide-every-finding) · [Material findings](FINAL-REVIEW.md#material-changes-by-id) · [Rev 6 findings and dissent][findings]
 
-There are eight previously open must-fixes (M1–M7 and M9). Rev 7 recommends treating S7 as a ninth because the required 30-minute session cut-off has no demonstrated server-side enforcement. M8, S5 and S6 retain their Rev 5 outcomes. D2 remains settled. Do not count a pending verification as either a design approval or a failed test.
+No finding is open. On 17 December 2026 the owner accepted M1–M7 and M9 with Rev 7's amendments, raised S7 to a must-fix enforced by the gateway, and accepted S1–S4 and S8. M8, S5 and S6 keep their Rev 5 outcomes. D2 remains settled. Accepting a correction closes its design question, not its tests. Do not count a pending verification as either a design approval or a failed test.
 
 ## Decisions
 
@@ -40,9 +41,9 @@ The owner records the choice, date, evidence, scope and rollback under the origi
 | A · D1 | Windows service | Evaluate stable [WinSW 2.15.0][stable], one pinned wrapper and explicit parent launch mode. Define a separate recovery owner for the proposed web gateway. |
 | A · D2 | Private network | **Approved 16 December 2026.** Tailscale Personal with private Serve. Test independent revocation and UDP-restricted networks. Do not reopen the WireGuard branch. |
 | B · D3 | Identities | Test a restricted virtual service account for the server, a separate restricted gateway identity and a privileged Windows agent. Record exact file access. |
-| B · D4 | Traffic and existing VPN | Lock down the complete policy before enrolment. Keep the existing VPN protections. Stop the trial if the two cannot coexist. Record the staging and signing traffic separately. |
-| B · D5 | Remote authority | Decide which features remain continuously enabled, how local users see sessions and what terminates every control channel. Confirm terminal identity and privilege. |
-| B · D6 | Browser trust | Choose one route under Q4, a trusted local recovery origin, a server-side session limit and a certificate lifecycle. Approve a non-identifying device name before [public certificate logging][ts-https]. |
+| B · D4 | Traffic and existing VPN | Lock down the complete policy before enrolment. Keep the existing VPN protections. **Q6 answered under M9:** the first PC change is a Tailscale-only trial with no admin route, rolled back if the existing VPN loses any protection, with local use only until an alternative is approved. Record the staging traffic separately. Signing needs no network access. |
+| B · D5 | Remote authority | Decide which features remain continuously enabled and how local users see sessions. **Set by S7:** the gateway ends every control and data channel 30 minutes after sign-in. Confirm terminal identity and privilege. |
+| B · D6 | Browser trust | **Route chosen under M3:** Q4 option A. Select a gateway that meets the [gateway requirements](#gateway-requirements), a trusted local recovery origin and a certificate lifecycle. Approve a non-identifying device name before [public certificate logging][ts-https]. |
 | B · D7 | Device and revocation | One untagged phone, private TCP 443 only. Require independent identity-provider access and both live and new session denial. |
 | C · D8 | Power | Try existing display and sleep behaviour first. Change one setting only for a demonstrated need. |
 | C · D9 | Power restoration | Optional. Check the recovery key without the phone and prior firmware setting. No weakening disk protection. |
@@ -50,7 +51,9 @@ The owner records the choice, date, evidence, scope and rollback under the origi
 
 **Owner answers from [Rev 5][answers].** Q1 accepts the Tailscale exception. Q2 rules out Windows Sandbox and Hyper-V on the target. Q3 reports no pre-boot PIN. This does not verify disk recovery or a successful unattended restart.
 
-**Still open.** [Q4–Q7 and recommended answers](FINAL-REVIEW.md#open-questions-for-the-owner) cover the gateway, non-phone authentication, VPN conflict fallback and guest scope. Record only redacted outcomes in review material.
+**Owner decisions in Rev 8.** Every finding has a disposition in the [register](IMPLEMENTATION.md#1-decide-every-finding). The gateway enforces S7 as a hard 30-minute limit from sign-in, and the owner accepts the interruptions. M4 signs the agent without an online timestamp. M9 makes a Tailscale-only trial the first PC change, which answers Q6.
+
+**Still open.** Q4 has its route but not its product: the gateway and its session control are chosen under D6. [Q5 and Q7](FINAL-REVIEW.md#open-questions-for-the-owner) cover non-phone authentication and guest scope. Record only redacted outcomes in review material.
 
 **Order.** Close Gate A before Gate B. Resolve D10 before freeze. Leave D8 and D9 until phase 9 unless requested earlier.
 
@@ -62,7 +65,7 @@ Historical alternative, closed by D2. [Original trade-offs][alternative]. No rou
 
 ### If the owner accepts the Tailscale exception
 
-**Accepted in Rev 5.** The owner accepted proprietary VPN components to gain an independent revocation point and a fallback when UDP is restricted. The following Q4-A implementation is proposed, subject to D3–D7. Tailscale runs on the phone and the PC. The Windows client must support [unattended operation][ts-unattended]. The owner uses the phone browser. The owner still needs to decide when Terminal and Files should be available.
+**Accepted in Rev 5.** The owner accepted proprietary VPN components to gain an independent revocation point and a fallback when UDP is restricted. The owner chose this Q4-A route under M3 on 17 December 2026. Its components remain subject to D3–D7. Tailscale runs on the phone and the PC. The Windows client must support [unattended operation][ts-unattended]. The owner uses the phone browser. The owner still needs to decide when Terminal and Files should be available.
 
 ```mermaid
 flowchart TD
@@ -86,6 +89,19 @@ flowchart TD
 
 **Failure boundary.** Do not make a gateway failure fall back to the direct proxy route. Confirm the real service owns the endpoint before forwarding credentials, including after a restart or port collision. A local program can reach loopback. A forwarded address is never a login. D6 must also specify the trusted console repair procedure if the gateway itself fails. See [the route and session review](FINAL-REVIEW.md#1-keep-private-serve-with-a-restricted-web-gateway).
 
+### Gateway requirements
+
+S7 and M3 fix what the gateway selected under D6 must do. It must:
+
+- require its own sign-in with a password and a second factor, ending 30 minutes after login and never extended by use
+- close every connection it carries by the time that sign-in ends, including control, desktop, terminal and file relays
+- pass only the reviewed browser surface and tested relay upgrades, refusing agent registration and MQTT
+- rebuild a single client address, fixed host and HTTPS scheme, and discard `CF-Connecting-IP` and every other competing forwarding or identity claim
+- fail closed, never falling back to direct Serve-to-MeshCentral forwarding
+- run under its own restricted identity, with a health check, shutdown, rollback and a named recovery owner
+
+A [connection cap][caddy-stream] that counts from when each connection opened meets the first two rules only if the sign-in and the cap fit inside 30 minutes together, such as 25 plus 5. That interrupts remote control every 5 minutes. A gateway that closes connections when the sign-in ends avoids this. T02, T05 and T12 must show the result.
+
 ### Candidate settings
 
 The [Rev 6 example][oldjson] is retained for comparison only. It has no gateway policy and does not enforce the claimed session deadline. Build one private versioned configuration for the frozen route. Do not paste historical templates into the service.
@@ -93,8 +109,8 @@ The [Rev 6 example][oldjson] is retained for comparison only. It has no gateway 
 - **Listeners.** Matching dotted `cert` name and actual certificate, WAN-only mode, redirector and MPS off, discovery off, exact ports and explicit loopback binds. Use an encrypted agent listener with `agentPortTls` and the local `agentAliasDNS`. Verify the default key pair is usable. Check for both unexpected listeners and missing required ones.
 - **Web.** Limit `tlsOffload` trust to the intended local hop. Preserve the verified HTTPS scheme and set `sessionSecure`. Confirm Secure and HttpOnly cookies on the phone and console. Keep agent access local. Validate the actual routing, including required browser relay traffic, even with the header policy in place.
 - **Authentication.** Disable registration before first start. Separate offline account creation and promotion under M1. Keep remembered factors, login tokens, self-service resets, WebRTC and unused invitations off. Restrict downloads. The owner establishes TOTP and offline codes before any network trial. Do not put passwords or equivalent verifiers into command arguments or logs.
-- **Session lifetime.** Keep browser idle logout as a usability safeguard. `sessionTime` and client inactivity settings alone cannot prove a server cutoff. Specify a server-enforced method covering existing sessions, data channels and re-entry before freeze. See [S7](FINAL-REVIEW.md#2-enforce-the-session-limit-at-the-server).
-- **Offline operation.** Disable automatic ZIP backups and self-update. Disable automatic agent downloads with `agentDownloads.enabled` set to `false` before first service start. Resolve signing and timestamping explicitly. Keep the approved assets and dependencies available for recovery.
+- **Session lifetime.** The gateway enforces the 30-minute limit under the [gateway requirements](#gateway-requirements). MeshCentral cannot: `sessionTime` only sets the browser cookie's lifetime, and the idle timer runs in the browser ([Rev 8 session evidence](#rev-8-session-evidence)). Keep MeshCentral's own login and browser idle logout as a second layer. Leave `sessionKey` unset, so a restart replaces the session-cookie key.
+- **Offline operation.** Disable automatic ZIP backups and self-update. Disable automatic agent downloads with `agentDownloads.enabled` set to `false` before first service start. Sign with `agentTimeStampServer` set to `false`, as M4 decided. MeshCentral's own code-signing certificate is valid until 31 December 2049, so an online timestamp adds nothing here. Keep the approved assets and dependencies available for recovery.
 
 ### Allowed access under the Tailscale option
 
@@ -172,10 +188,10 @@ These ten phases define the **technical sequence**. The [whiteboard workflow](IM
 | ID | Exercise | Passing observation |
 | --- | --- | --- |
 | T01 | Verify builds, pre-start restrictions, effective permissions, independent staged assets and service identities. | Standard users cannot read secrets or alter privileged files or controls. No service starts before restrictions apply. |
-| T02 | Verify one administrator, closed registration, fresh MFA, normal logout, idle and backgrounded phone sessions. | No fresh access without MFA, no remembered factor. Server ends existing control and rejects old authorisation at the approved boundary, no later than 30 minutes idle. |
+| T02 | Verify one administrator, closed registration, fresh MFA, normal logout, idle and backgrounded phone sessions. | No fresh access without MFA, no remembered factor. The gateway ends existing control and rejects old authorisation 30 minutes after sign-in, whether active or idle. Re-entry needs a fresh password and second factor. |
 | T03 | Check real listeners, port ownership and both address families from a second device. Include UDP, local gateway entries, default ports and a lab port conflict. | No wildcard MeshCentral binds, LAN or public access, unexpected listeners, drift or false readiness. Wrong owner or unavailable port keeps the route closed. |
 | T04 | Run policy assertions before and after the phone grant. Repeat from another approved peer under the same owner. | Initially neither peer connects. Afterwards only the phone reaches TCP 443. An out-of-VPN failure alone is insufficient. |
-| T05 | Check browser requests, control and file relays, agent separation and handling of untrusted forwarding metadata in the lab. | Required WebSockets work. The approved phone is never classified as local. No remote agent enrolment or direct backend access. Gateway failure closes the route. |
+| T05 | Check browser requests, control and file relays, agent separation and handling of untrusted forwarding metadata in the lab. | Required WebSockets work. The approved phone is never classified as local. No remote agent enrolment or direct backend access. No connection outlives the gateway sign-in. Gateway failure closes the route. |
 | T06 | Verify unrelated local applications still work. Confirm from the phone that their service ports are inaccessible. | Intended local use still works. The phone has no direct network access to those services. |
 | T07 | Verify certificate, name, cookie attributes, redirects and expiry on both browser entries. Rehearse rotation and offline local recovery. | Warning-free fresh login. Secure cookies. Agent stays authenticated or reconnects securely after rotation. |
 | T08 | Trace the verified asset to the signed installer and authenticated local agent. Observe a cold start offline and test a missing asset in the lab. | Correct identity, no unsigned fallback or unexpected fetch. Agent reconnects without VPN DNS. Missing required assets stop installation. Observe no release polling or unexpected agent downloads over 48 hours (S4). |
@@ -255,9 +271,27 @@ Operational records remain private. The acceptance tests in this review copy rem
 
 [Second source-level proposals, package identity and dissent][r6]. The former candidate JSON is historical and must not be used as a runbook.
 
+### Rev 8 session evidence
+
+Static reading of the MeshCentral 1.3.2 package and cookie-session 2.1.1 on 17 December 2026, linked at `7d16cba`, the commit Rev 7 matched to the package. Nothing was run.
+
+| Observation | Source |
+| --- | --- |
+| `sessionTime` only becomes the session cookie's `maxAge`. | [webserver.js 7285–7293][s-cookie] |
+| Each signed-in request writes the current minute into the session, so the cookie is reissued as it is used. | [webserver.js 7496–7501][s-touch] |
+| cookie-session checks the cookie's signature, not its age. | [cookie-session 2.1.1][s-cs] |
+| The only server-enforced expiry comes from a login token's end date. Every login first deletes it. | [webserver.js 625–633][s-token], [1718–1732][s-auth] |
+| That expiry is what closes the control connection and refuses WebSocket sign-in. | [meshuser.js 133–138][s-expiry], [webserver.js 9358–9363][s-ws] |
+| The idle timeout is only sent to the page, which runs the timer. | [meshuser.js 634–639][s-idle] |
+| A logout is remembered in memory, and entries over two hours old are dropped at a later logout. | [webserver.js 11249–11253][s-destroyed] |
+| Without a configured `sessionKey`, each start generates a new session-cookie key. | [meshcentral.js 2054–2069][s-key] |
+| WebSocket tickets last 60 minutes and use a key kept in the database, so they survive a restart. | [webserver.js 9528–9531][s-ticket], [meshcentral.js 2215–2223][s-lcek] |
+| `agentTimeStampServer: false` removes the timestamp server, which is otherwise `http://timestamp.sectigo.com`. | [meshcentral.js 3413–3416][s-stamp] |
+| MeshCentral issues its own code-signing certificate valid until 31 December 2049. | [certoperations.js 697–703][s-cert] |
+
 ## Next review
 
-The broad design review ends here. [Settle findings and freeze the design](IMPLEMENTATION.md#1-decide-every-finding), then review the runbook as a change. Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
+The broad design review ended with Rev 7, and step 1 is closed. [Approve and freeze the design](IMPLEMENTATION.md#2-approve-the-design), then review the runbook as a change, following [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
 
 [base]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md
 [answers]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md#decisions
@@ -287,3 +321,18 @@ The broad design review ends here. [Settle findings and freeze the design](IMPLE
 [bitlocker]: https://learn.microsoft.com/en-gb/windows/security/operating-system-security/data-protection/bitlocker/recovery-overview
 [ps-pid]: https://learn.microsoft.com/en-us/PowerShell/module/microsoft.PowerShell.core/about/about_automatic_variables?view=powershell-5.1
 [npm]: https://docs.npmjs.com/cli/v11/commands/npm-ci/
+[caddy-stream]: https://caddyserver.com/docs/caddyfile/directives/reverse_proxy
+[s-cookie]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/webserver.js#L7285-L7293
+[s-touch]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/webserver.js#L7496-L7501
+[s-cs]: https://www.npmjs.com/package/cookie-session/v/2.1.1
+[s-token]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/webserver.js#L625-L633
+[s-auth]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/webserver.js#L1718-L1732
+[s-expiry]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/meshuser.js#L133-L138
+[s-ws]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/webserver.js#L9358-L9363
+[s-idle]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/meshuser.js#L634-L639
+[s-destroyed]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/webserver.js#L11249-L11253
+[s-key]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/meshcentral.js#L2054-L2069
+[s-ticket]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/webserver.js#L9528-L9531
+[s-lcek]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/meshcentral.js#L2215-L2223
+[s-stamp]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/meshcentral.js#L3413-L3416
+[s-cert]: https://github.com/Ylianst/MeshCentral/blob/7d16cbafae07aebb6b0519b2df0c9e2544c3c419/certoperations.js#L697-L703
