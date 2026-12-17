@@ -1,0 +1,71 @@
+name: Attribution
+
+# Fails a pull request unless its description has a "Contributed by:" line
+# and every non-merge commit ends with a "Contributed-by:" trailer.
+# Uses no third-party actions and only read permissions.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  attribution:
+    name: attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pull request names its contributor
+        shell: bash
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          matches=$(printf '%s\n' "$PR_BODY" | tr -d '\r' \
+            | sed -n -E 's/^[[:space:]]*contributed by:[[:space:]]*//Ip')
+          name=${matches%%$'\n'*}
+          name=$(printf '%s' "$name" | sed -E 's/<!--.*-->//g; s/^[[:space:]]+//; s/[[:space:]]+$//')
+          if [ -z "$name" ]; then
+            echo "::error::Add a 'Contributed by:' line with a name to the pull request description. See CONTRIBUTING.md."
+            exit 1
+          fi
+          echo "Pull request contributed by: $name"
+
+      - name: Every commit names its contributor
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          commits=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits" \
+            --jq '.[] | [.sha, (.parents | length | tostring), (.commit.message | @base64)] | @tsv')
+          checked=0
+          missing=0
+          while IFS=$'\t' read -r sha parents message; do
+            [ -n "$sha" ] || continue
+            if [ "$parents" -gt 1 ]; then
+              echo "Skipping merge commit ${sha:0:7}"
+              continue
+            fi
+            checked=$((checked + 1))
+            names=$(printf '%s' "$message" | base64 -d | git interpret-trailers --parse \
+              | sed -n -E 's/^contributed-by:[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\1/Ip')
+            if [ -z "$names" ]; then
+              echo "::error::Commit ${sha:0:7} has no 'Contributed-by:' line in the last paragraph of its message."
+              missing=$((missing + 1))
+            else
+              echo "Commit ${sha:0:7} contributed by: $(printf '%s' "$names" | paste -sd ',' -)"
+            fi
+          done <<< "$commits"
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::No commits were found to check."
+            exit 1
+          fi
+          if [ "$missing" -gt 0 ]; then
+            echo "::error::$missing of $checked commits do not name who wrote them. See CONTRIBUTING.md."
+            exit 1
+          fi
+          echo "All $checked commits name who wrote them."
