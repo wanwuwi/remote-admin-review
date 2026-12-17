@@ -1,27 +1,29 @@
 # After the review · the path to go-live
 
-**Current step 1 of 7 · Owner decisions needed**
+**Current step 2 of 7 · Design decisions needed**
 
 **Design freeze pending · Runbook not started · Production changes not approved**
 
-Start with [the eight open must-fixes and proposed ninth](#1-decide-every-finding). Decide the browser route and server-side session limit together. Those choices determine which components the runbook would need. Record a proposed route, an enforcement mechanism and the evidence needed to accept them. No PC change is needed to make these choices.
+Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design): screen gateway candidates against the [gateway requirements](README.md#gateway-requirements), close D1, then select one under D6 and settle the rest of Gate B, with D10 brought forward. No PC change is needed to make these choices.
 
-[Final technical review](FINAL-REVIEW.md) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
+[Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
 
-This is the versioned companion to the whiteboard *After the review: the path to go-live*, read on 16 December 2026. The seven steps below follow the board. Yellow marks the two decisions before runbook writing. The ten [engineering phases](README.md#phases) describe the work inside those steps. They are separate numbering systems.
+This is the versioned companion to the whiteboard *After the review: the path to go-live*, read on 16 December 2026 and updated on 17 December 2026. The seven steps below follow the board. Step 1 is done, and yellow marks the current step. The ten [engineering phases](README.md#phases) describe the work inside those steps. They are separate numbering systems.
 
 ```mermaid
 flowchart TD
-    A["1 · Decide every finding"] -->|"No open must-fix"| B["2 · Approve the design"]
+    A["1 · Decide every finding · done"] -->|"No open must-fix"| B["2 · Approve the design"]
     B -->|"Design frozen"| C["3 · Write the runbook"]
     C -->|"Runbook approved"| D["4 · Rehearse in a lab VM"]
     D -.->|Rehearsal fails| B
     D -->|"Lab evidence accepted"| E["5 · Raise a change request"]
     E -->|"Owner says go"| F["6 · Roll out in phases"]
     F -->|"Acceptance tests pass"| G["7 · Hand over to operations"]
+    classDef done fill:#e2f0e5,stroke:#3d7a4c,color:#14301c
     classDef next fill:#fff1ae,stroke:#8a6113,color:#312509
     classDef later fill:#edf1f5,stroke:#657589,color:#182a3c
-    class A,B next
+    class A done
+    class B next
     class C,D,E,F,G later
 ```
 
@@ -29,52 +31,54 @@ flowchart TD
 
 ## 1. Decide every finding
 
-*Close the review on paper · Engineering phases 1–2 · Owner decides*
+*Close the review on paper · Engineering phases 1–2 · Owner decides · Done on 17 December 2026*
 
-Reconcile the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [Rev 6 proposals][rev6] and [this review](FINAL-REVIEW.md). The board calls for three reviews. Check the attribution of Rev 6 privately before counting it as the expected independent response. Add only missing findings or record an explicit owner waiver. Do not infer its verdict or commission another general review.
+This step reconciled the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [Rev 6 proposals][rev6] and [the Rev 7 review](FINAL-REVIEW.md). The board called for three reviews. Their attribution was checked privately: three different reviewers wrote Rev 4, Rev 6 and Rev 7, so Rev 6 counts as the independent response.
 
-**Open must-fix decisions.** Each row is a proposal for the owner. Accepting a correction closes its design question. It leaves the associated tests pending.
+**Must-fix decisions.** The owner accepted every row on 17 December 2026. Accepting a correction closes its design question. It leaves the associated tests pending.
 
-| ID | Recommended disposition | What the owner needs to settle | Proof later |
+| ID | Decision | What the decision settles | Proof later |
 | --- | --- | --- | --- |
-| M1 | Accept with amendment | Closed registration, protected offline account creation and separate promotion, local MFA before exposure | T01–T03 |
-| M2 | Accept with amendment | One phone, entire policy checked, no reliance on client-supplied identity | T04–T06 |
-| M3 | Replace direct forwarding | One filtered browser route, independent local HTTPS recovery and direct local agent TLS | T02, T03, T05, T07, T08, T14 |
-| S7 | Raise priority | Choose an enforceable 30-minute boundary covering live connections and re-entry | T02, T05, T12 |
-| M4 | Replace live fetch | Verified offline staging, approved signing and timestamp policy, no unsigned fallback | T01, T08 |
-| M5 | Accept with amendment | Intentional stop wins, route-specific withdrawal, bounded recovery, separate incident cut-off | T09–T13 |
-| M6 | Accept with amendment | Encrypted off-PC backup, no-adapter restore and separate rehearsal environment | T14, T15 |
-| M7 | Accept | No default extra listeners, address drift or silent switch to another port | T01, T03 |
-| M9 | Accept with amendment | Coexistence test before MeshCentral, after permission to change each environment | T04, T18, T19 |
+| M1 | Accepted with amendment | Closed registration, protected offline account creation and separate promotion, local MFA before exposure | T01–T03 |
+| M2 | Accepted with amendment | One phone, entire policy checked, no reliance on client-supplied identity | T04–T06 |
+| M3 | Accepted: Q4-A gateway replaces direct forwarding | One filtered browser route, independent local HTTPS recovery and direct local agent TLS | T02, T03, T05, T07, T08, T14 |
+| S7 | Accepted and raised to must-fix | A hard 30-minute limit from sign-in, enforced by the gateway on live connections and re-entry. Interruptions accepted | T02, T05, T12 |
+| M4 | Accepted: offline staging replaces live fetch | Verified offline staging, signing with no online timestamp, no unsigned fallback | T01, T08 |
+| M5 | Accepted with amendment | Intentional stop wins, route-specific withdrawal, bounded recovery, separate incident cut-off | T09–T13 |
+| M6 | Accepted with amendment | Encrypted off-PC backup, no-adapter restore and separate rehearsal environment | T14, T15 |
+| M7 | Accepted | No default extra listeners, address drift or silent switch to another port | T01, T03 |
+| M9 | Accepted with amendment | A Tailscale-only trial as the first PC change, before MeshCentral, after permission to change each environment. Answers Q6 | T04, T18, T19 |
 
-**Other findings.** Keep earlier decisions and avoid counting S7 twice.
+**Other findings.** The owner accepted each recommendation below on 17 December 2026. Earlier outcomes stand.
 
-| ID | Recommended disposition or recorded outcome |
+| ID | Decision or recorded outcome |
 | --- | --- |
-| S1 | One server wrapper and one crash supervisor. Prove bounded retries and independently check readiness. |
-| S2 | Retain current power settings unless a failure justifies a change under D8–D9. |
-| S3 | Use versioned templates and one private evidence log. Keep secrets and raw operational records out of Git. |
-| S4 | Disable automatic downloads separately from polling, with 48 hours of observed evidence. |
-| S8 | Use a qualified Windows guest for full rehearsal. A Linux check covers only the data subset. |
+| S1 | Accepted. One server wrapper and one crash supervisor. Prove bounded retries and independently check readiness. |
+| S2 | Accepted. Retain current power settings unless a failure justifies a change under D8–D9. |
+| S3 | Accepted. Use versioned templates and one private evidence log. Keep secrets and raw operational records out of Git. |
+| S4 | Accepted. Disable automatic downloads separately from polling, with 48 hours of observed evidence. |
+| S8 | Accepted. Use a qualified Windows guest for full rehearsal. A Linux check covers only the data subset. |
 | M8, S5 | Resolved by D2. The chosen technology still needs T12, T13 and T17. |
 | S6 | Closed on the owner's no-PIN report. Disk recovery and actual reboot remain to be checked. |
 
-**Exit** · Every finding has a disposition. Record `ACCEPT` with the correction, `REJECT` with evidence and reason, or `DEFER` with a named risk owner, mitigation and review date. A deferred must-fix still blocks freeze. No unresolved mandatory requirement can be waived by relabelling it.
+**Exit** · Every finding has a disposition. Record `ACCEPT` with the correction, `REJECT` with evidence and reason, or `DEFER` with a named risk owner, mitigation and review date. A deferred must-fix still blocks freeze. No unresolved mandatory requirement can be waived by relabelling it. **Met on 17 December 2026.**
+
+**Rev 8 review.** The two [reviews of Rev 8](reviews/) returned REVISE. On 17 December 2026 the owner accepted every finding: one gateway deadline, ingress rules with the gateway's sign-in on the phone entry only, both sign-in layers through operations, the M5 cut-off proof, the M9 rollback triggers, and corrections to evidence, signing, order and S8. This revision folds them in. General design review ends here.
 
 ## 2. Approve the design
 
 *Close the review on paper · Engineering phases 1–2 · Owner signs*
 
-Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Close Gate A (D1) before Gate B (D3–D7). Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
+Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Screen gateway candidates against S7 and M3 first, then close Gate A (D1) before selecting under D6 in Gate B (D3–D7). Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
 
 | Decision | Freeze record |
 | --- | --- |
 | D1, D3 | Pin the Windows launch mode, wrapper, service identities, permissions and retry owner for each component. |
-| D4 · Q6 | Define permitted traffic, required staging and the VPN-only stop condition. No weakening existing protection. |
-| D5 | Specify enabled desktop, terminal and file privileges, session visibility, and what ends a session on every channel. |
-| D6 · Q4 | Select the browser gateway, exact local recovery method, session enforcement, DNS and certificate lifecycle. Approve public certificate-name disclosure separately. |
+| D4 · Q6 | Define permitted traffic and required staging. Signing needs no network access. Q6 is answered under M9: a Tailscale-only trial comes first and rolls back on any coexistence conflict, including initial denial failing, either VPN failing before login or no recovery two minutes after link loss. No weakening existing protection. |
+| D5 | Specify enabled desktop, terminal and file privileges and session visibility. S7 fixed what ends a session on every channel: the gateway's limit, 30 minutes after sign-in. |
+| D6 · Q4 | Select the browser gateway, screened against the [gateway requirements](README.md#gateway-requirements) before D1 closes, with the exact local recovery method, DNS and certificate lifecycle. The route, the 30-minute deadline and the phone-only gateway sign-in are decided. Approve public certificate-name disclosure separately. |
 | D7 · Q5 | Define one device, initial denial, independent identity-provider access and the lost-phone procedure. At Gate B, verify fresh authentication from a separate trusted device without the phone. Keep live revocation tests for the authorised trials. |
-| D10 · Q7 | Name the encryption method, independent media, licensed guest, hypervisor, isolation, restore scope and cleanup. |
+| D10 · Q7 | Name the encryption method, independent media, the licensed Windows guest's source, hypervisor, isolation, restore scope and cleanup. S8 already fixes the guest's scope. |
 
 **Threat model to sign.** Treat the privileged agent, administrator session and recovery material as capable of controlling the whole PC. Check a lost unlocked phone, an unintended peer, misleading proxy identity, an untrusted local process, a compromised service, provider failure and a stolen backup. For each record prevention, detection, containment and residual risk. A terminal on the PC still has local reach even if other apps have no direct phone route.
 
@@ -121,7 +125,7 @@ Record scope, exact revisions, risk and impact, lab evidence, deferred physical 
 
 *Production · Owner or explicitly delegated operator, with someone at the PC*
 
-1. Reconfirm phases 1–2. Start with the approved VPN-only coexistence check, including before login and after network loss, with no admin app exposed. Stop if existing protection or recovery breaks.
+1. Reconfirm phases 1–2. Start with the approved VPN-only coexistence check, including before login and after network loss, with no admin app exposed. Stop and roll back on any coexistence conflict: initial denial failing, existing protection or recovery breaking, either VPN failing before login, or connectivity not recovering two minutes after network loss.
 2. Complete phases 3–4 locally with no phone route. Verify the first backup, local isolation and rollback before trial access.
 3. Use **temporary, supervised** access for phases 5–9 only when the test needs it. Withdraw it between trials. Record each reauthorisation. Repeat the affected checks after fixes, restarts, revocation or configuration changes.
 4. Close the route for phase 10 restore verification. Reconcile the evidence and repeat relevant checks on the final configuration. **Routine phone access is the last release action** and requires explicit owner acceptance.
