@@ -4,9 +4,9 @@
 
 **Design freeze pending · Runbook not started · Production changes not approved**
 
-Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design). Choose a gateway that meets the [gateway requirements](README.md#gateway-requirements), then settle D1 before D3–D7, with D10 brought forward. No PC change is needed to make these choices.
+Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design): screen gateway candidates against the [gateway requirements](README.md#gateway-requirements), close D1, then select one under D6 and settle the rest of Gate B, with D10 brought forward. No PC change is needed to make these choices.
 
-[Final technical review](FINAL-REVIEW.md) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
+[Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
 
 This is the versioned companion to the whiteboard *After the review: the path to go-live*, read on 16 December 2026 and updated on 17 December 2026. The seven steps below follow the board. Step 1 is done, and yellow marks the current step. The ten [engineering phases](README.md#phases) describe the work inside those steps. They are separate numbering systems.
 
@@ -63,20 +63,22 @@ This step reconciled the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [
 
 **Exit** · Every finding has a disposition. Record `ACCEPT` with the correction, `REJECT` with evidence and reason, or `DEFER` with a named risk owner, mitigation and review date. A deferred must-fix still blocks freeze. No unresolved mandatory requirement can be waived by relabelling it. **Met on 17 December 2026.**
 
+**Rev 8 review.** The two [reviews of Rev 8](reviews/) returned REVISE. On 17 December 2026 the owner accepted every finding: one gateway deadline, ingress rules with the gateway's sign-in on the phone entry only, both sign-in layers through operations, the M5 cut-off proof, the M9 rollback triggers, and corrections to evidence, signing, order and S8. This revision folds them in. General design review ends here.
+
 ## 2. Approve the design
 
 *Close the review on paper · Engineering phases 1–2 · Owner signs*
 
-Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Close Gate A (D1) before Gate B (D3–D7). Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
+Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Screen gateway candidates against S7 and M3 first, then close Gate A (D1) before selecting under D6 in Gate B (D3–D7). Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
 
 | Decision | Freeze record |
 | --- | --- |
 | D1, D3 | Pin the Windows launch mode, wrapper, service identities, permissions and retry owner for each component. |
-| D4 · Q6 | Define permitted traffic and required staging. Q6 is answered under M9: a Tailscale-only trial comes first and stops on any loss of existing protection. No weakening existing protection. |
+| D4 · Q6 | Define permitted traffic and required staging. Signing needs no network access. Q6 is answered under M9: a Tailscale-only trial comes first and rolls back on any coexistence conflict, including initial denial failing, either VPN failing before login or no recovery two minutes after link loss. No weakening existing protection. |
 | D5 | Specify enabled desktop, terminal and file privileges and session visibility. S7 fixed what ends a session on every channel: the gateway's limit, 30 minutes after sign-in. |
-| D6 · Q4 | Select the browser gateway against the [gateway requirements](README.md#gateway-requirements), with the exact local recovery method, DNS and certificate lifecycle. The route and the 30-minute limit are decided. Approve public certificate-name disclosure separately. |
+| D6 · Q4 | Select the browser gateway, screened against the [gateway requirements](README.md#gateway-requirements) before D1 closes, with the exact local recovery method, DNS and certificate lifecycle. The route, the 30-minute deadline and the phone-only gateway sign-in are decided. Approve public certificate-name disclosure separately. |
 | D7 · Q5 | Define one device, initial denial, independent identity-provider access and the lost-phone procedure. At Gate B, verify fresh authentication from a separate trusted device without the phone. Keep live revocation tests for the authorised trials. |
-| D10 · Q7 | Name the encryption method, independent media, licensed guest, hypervisor, isolation, restore scope and cleanup. |
+| D10 · Q7 | Name the encryption method, independent media, the licensed Windows guest's source, hypervisor, isolation, restore scope and cleanup. S8 already fixes the guest's scope. |
 
 **Threat model to sign.** Treat the privileged agent, administrator session and recovery material as capable of controlling the whole PC. Check a lost unlocked phone, an unintended peer, misleading proxy identity, an untrusted local process, a compromised service, provider failure and a stolen backup. For each record prevention, detection, containment and residual risk. A terminal on the PC still has local reach even if other apps have no direct phone route.
 
@@ -123,7 +125,7 @@ Record scope, exact revisions, risk and impact, lab evidence, deferred physical 
 
 *Production · Owner or explicitly delegated operator, with someone at the PC*
 
-1. Reconfirm phases 1–2. Start with the approved VPN-only coexistence check, including before login and after network loss, with no admin app exposed. Stop if existing protection or recovery breaks.
+1. Reconfirm phases 1–2. Start with the approved VPN-only coexistence check, including before login and after network loss, with no admin app exposed. Stop and roll back on any coexistence conflict: initial denial failing, existing protection or recovery breaking, either VPN failing before login, or connectivity not recovering two minutes after network loss.
 2. Complete phases 3–4 locally with no phone route. Verify the first backup, local isolation and rollback before trial access.
 3. Use **temporary, supervised** access for phases 5–9 only when the test needs it. Withdraw it between trials. Record each reauthorisation. Repeat the affected checks after fixes, restarts, revocation or configuration changes.
 4. Close the route for phase 10 restore verification. Reconcile the evidence and repeat relevant checks on the final configuration. **Routine phone access is the last release action** and requires explicit owner acceptance.
