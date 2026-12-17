@@ -1,6 +1,6 @@
 # Remote administration from a phone
 
-**Revision 9 · Reviewed and corrected · Windows, MeshCentral and private Tailscale Serve**
+**Revision 10 · Teardown experiment for review · Windows, MeshCentral and private Tailscale Serve**
 
 **Step 1 is closed.** On 17 December 2026 the owner accepted every review finding as Rev 7 recommended. The next action is [step 2](IMPLEMENTATION.md#2-approve-the-design): screen gateway candidates against the [gateway requirements](#gateway-requirements), close D1, then select one under D6 and settle the rest of D3–D7 and D10. The [gateway feasibility note](GATEWAY-FEASIBILITY.md) records that screening, reviewed and corrected. Runbook writing comes after design approval. No deployment is authorised.
 
@@ -8,6 +8,7 @@
 | --- | --- |
 | [Seven-step implementation board](IMPLEMENTATION.md) | Current step, decisions, lab and production gates, failure path and handover |
 | [Gateway feasibility](GATEWAY-FEASIBILITY.md) | Rev 9's screening of gateway candidates against S7 and M3, its recommendation and what it means for D1 |
+| [Teardown experiment](experiments/teardown/RESULTS.md) | Rev 10's cloud run of the gateway's teardown against a cancellation-only control |
 | [Rev 7 final review](FINAL-REVIEW.md) · [Rev 8 and Rev 9 reviews](reviews/) | Rev 7's review from before step 1, kept unchanged, and the reviews of Rev 8 and Rev 9 |
 | [Decisions](#decisions) · [Routes](#connection-design) · [Phases](#phases) · [Tests](#acceptance-tests) | Proposed design to freeze, subject to the owner's decisions |
 | [Phone](#phone-guide) · [Cut-off](#emergency-access-cut-off) · [Restore](#backup-and-restore) | Outcomes the private runbook must cover |
@@ -309,7 +310,7 @@ Static reading of the MeshCentral 1.3.2 package and cookie-session 2.1.1 on 17 D
 
 ## Next review
 
-General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 was the first, reviewed for gateway feasibility only, and its reviews are folded in. Next, [approve and freeze the design](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
+General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 was the first, reviewed for gateway feasibility only, and its reviews are folded in. Rev 10, the cloud teardown experiment, is reviewed as feasibility evidence only. Next, [approve and freeze the design](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
 
 [base]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md
 [answers]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md#decisions
