@@ -80,10 +80,10 @@ func table(rows []row) {
 		reps = max(reps, r.Rep)
 	}
 	fmt.Printf("### %s run · %s · %d repetitions · late after %.0f ms\n\n", strings.ToUpper(r0.Run[:1])+r0.Run[1:], r0.Go, reps, r0.LateAfterMS)
-	fmt.Println("Times are milliseconds after the trigger, median / maximum over every probe and repetition. Bytes are maxima.")
+	fmt.Println("Times are milliseconds after the trigger, median / maximum over every probe and repetition. Late bytes are maxima. Read after resume is the range over stalled probes. The measures are defined in README.md.")
 	fmt.Println()
-	fmt.Println("| Scenario | Trigger | Mode | Probes passed | Handler done | Phone socket closed | Last forward to phone | Late bytes to phone | Late bytes to backend | Stall confirmed | Other |")
-	fmt.Println("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+	fmt.Println("| Scenario | Trigger | Mode | Passed (published rule) | Handler done | Close started | Last phone write returning bytes | Late bytes to phone | Late bytes to backend | Read after resume | Phone saw end | Consistent with backpressure | Other |")
+	fmt.Println("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	for _, sc := range order {
 		for _, mode := range []string{"cancel-only", "corrected"} {
 			var sel []row
@@ -96,7 +96,8 @@ func table(rows []row) {
 				continue
 			}
 			pass, stall, stallN := 0, 0, 0
-			var done, closed, last []float64
+			var done, closed, last, sawEnd []float64
+			resumeMin, resumeMax, resumeN := int64(math.MaxInt64), int64(0), 0
 			var nullDone, nullClosed int
 			var latePhone, lateBackend int64
 			var shutdown []float64
@@ -119,6 +120,14 @@ func table(rows []row) {
 				if r.LastToPhoneMS != nil {
 					last = append(last, *r.LastToPhoneMS)
 				}
+				if r.PhoneSawEndMS != nil {
+					sawEnd = append(sawEnd, *r.PhoneSawEndMS)
+				}
+				if r.StallConfirmed != nil {
+					resumeN++
+					resumeMin = min(resumeMin, r.ReadAfterResume)
+					resumeMax = max(resumeMax, r.ReadAfterResume)
+				}
 				latePhone = max(latePhone, r.LateToPhone)
 				lateBackend = max(lateBackend, r.LateToBackend)
 				if r.StallConfirmed != nil {
@@ -139,6 +148,10 @@ func table(rows []row) {
 			if stallN > 0 {
 				stallCell = fmt.Sprintf("%d/%d", stall, stallN)
 			}
+			resumeCell := "–"
+			if resumeN > 0 {
+				resumeCell = fmt.Sprintf("%d–%d", resumeMin, resumeMax)
+			}
 			var other []string
 			if len(shutdown) > 0 {
 				other = append(other, "shutdown returned "+medMax(shutdown, 0))
@@ -150,10 +163,10 @@ func table(rows []row) {
 			if len(other) > 0 {
 				otherCell = strings.Join(other, "; ")
 			}
-			fmt.Printf("| %s | %s | %s | %d/%d | %s | %s | max %s | %d | %d | %s | %s |\n",
+			fmt.Printf("| %s | %s | %s | %d/%d | %s | %s | max %s | %d | %d | %s | %s | %s | %s |\n",
 				sc, sel[0].Trigger, mode, pass, len(sel),
 				medMax(done, nullDone), medMax(closed, nullClosed), maxOf(last),
-				latePhone, lateBackend, stallCell, otherCell)
+				latePhone, lateBackend, resumeCell, medMax(sawEnd, 0), stallCell, otherCell)
 		}
 	}
 	fmt.Println()
@@ -169,7 +182,7 @@ func medMax(v []float64, missing int) string {
 	if len(s)%2 == 0 {
 		med = (s[len(s)/2-1] + s[len(s)/2]) / 2
 	}
-	out := fmt.Sprintf("%.0f / %.0f", med, s[len(s)-1])
+	out := fmt.Sprintf("%.1f / %.1f", med, s[len(s)-1])
 	if missing > 0 {
 		out += fmt.Sprintf(" (%d never)", missing)
 	}
@@ -184,5 +197,5 @@ func maxOf(v []float64) string {
 	for _, x := range v {
 		m = math.Max(m, x)
 	}
-	return fmt.Sprintf("%.0f", m)
+	return fmt.Sprintf("%.1f", m)
 }

@@ -67,6 +67,8 @@ This step reconciled the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [
 
 **Rev 9 review.** The two [reviews of Rev 9](reviews/) returned REVISE on gateway feasibility. On 17 December 2026 the owner accepted every finding. Cancellation alone does not end a stream, so a minimal gateway must close each session's connections itself, and a teardown experiment outside the PC comes first. The gateway also needs single-use recovery codes and TOTP replay protection, with one protected state file. B stays only as an alternative for sign-in. A second sign-in ends the earlier session. Revocation without the phone is open under D6. Classifications, headers, cookies, service supervision, build and exclusions are corrected. Evidence that only a build or the lab can give stays with its tests.
 
+**Rev 10 review.** The two [reviews of Rev 10](reviews/) returned REVISE on the teardown experiment. On 17 December 2026 the owner accepted every finding as reconciled. The experiment stands as feasibility evidence for C, with its claims narrowed and the unproven ones marked. Its three proposals for C's specification are replaced by five requirements: reset only taken-over relay sockets, keep the write deadline through the final flush with aborts stopped before the handler returns, interrupt reads as well as writes, check the deadline itself when registering a connection, and complete the shutdown sequence. The new tests go to C's own test suite and the Windows lab. See [the results](experiments/teardown/RESULTS.md#what-cs-specification-needs).
+
 ## 2. Approve the design
 
 *Close the review on paper · Engineering phases 1–2 · Owner signs*
