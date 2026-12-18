@@ -13,7 +13,7 @@ Both modes use the same code path through Go 1.27.5's `httputil.ReverseProxy` an
 
 - Go 1.27.5 built from its pinned source, commit `f5502b7`, on Linux amd64 with 2 CPUs, over loopback TCP.
 - A backend standing in for MeshCentral. Its relays answer an HTTP/1.1 upgrade to a test protocol, `test-relay`, then carry raw bytes: they either stream as fast as the path allows or send 8 KiB and close their write side. They are synthetic, not WebSocket. Its download never ends.
-- A phone client standing in for Serve and the phone, speaking plain HTTP/1.1 to the gateway. Its receive buffer is 4 KiB, and the gateway's sockets towards it have a 4 KiB send buffer, so a phone that stops reading blocks the gateway within milliseconds.
+- A phone client standing in for Serve and the phone, speaking plain HTTP/1.1 to the gateway. Its receive buffer is 4 KiB, and the gateway's sockets towards it have a 4 KiB send buffer. The small buffers are meant to make a phone that stops reading block the gateway's writes quickly, but the experiment did not measure when blocking began [S7-10D].
 - The session lifetime is scaled from 1,800 seconds to 2.5 seconds. Sign-out, replacement and shutdown come 1.2 seconds into a 30-second session. The late relay opens 300 ms before the deadline, 12% of the session. A strict scaling of 29:50 would be 13.9 ms, so the scenario name overstates it.
 - A stalled phone reads for 500 ms, stops reading, and resumes 1 second after the trigger. Observation ends 2.2 seconds after the trigger.
 
