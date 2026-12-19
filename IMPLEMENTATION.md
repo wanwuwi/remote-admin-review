@@ -4,7 +4,7 @@
 
 **Design freeze pending · Runbook not started · Production changes not approved**
 
-Step 1 closed on 17 December 2026: every finding has a decision, recorded below and privately. Continue with [step 2](#2-approve-the-design): screen gateway candidates against the [gateway requirements](README.md#gateway-requirements), close D1, then select one under D6 and settle the rest of Gate B, with D10 brought forward. The screening is in the [gateway feasibility note](GATEWAY-FEASIBILITY.md), reviewed and corrected. A teardown experiment outside the PC comes first once the owner approves its direction. No PC change is needed to make these choices.
+[Step 2](#2-approve-the-design) is at Gate A. Review [C’s fixed requirements](GATEWAY-C.md), [outstanding tests](GATEWAY-TEST-PLAN.md) and [D1](WINDOWS-SERVICES.md). No PC change is required.
 
 [Gateway feasibility, Rev 9](GATEWAY-FEASIBILITY.md) · [Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 and Rev 9 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
 
@@ -73,14 +73,15 @@ This step reconciled the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [
 
 *Close the review on paper · Engineering phases 1–2 · Owner signs*
 
-Keep **D0** (private operational project) and **D2** (Tailscale Personal with private Serve). [D1, D3–D7 and D10](README.md#decisions) need owner decisions before freeze. Screen gateway candidates against S7 and M3 first, then close Gate A (D1) before selecting under D6 in Gate B (D3–D7). The [gateway feasibility note](GATEWAY-FEASIBILITY.md) does the screening, recommends a gateway and sets out its D1 implications, for review and the owner's decision. If the owner approves its direction, a teardown experiment outside the PC comes before the gateway's specification joins the frozen design. The owner approved C as the experimental direction on 17 December 2026, and the cloud run is in [experiments/teardown](experiments/teardown/RESULTS.md) for review. Bring D10 forward from Gate C to protect the first keys. D8 and D9 stay at phase 9 unless a proposed change brings them forward.
+D0 and D2 stand. Rev 9 screened candidates. The [Rev 10 experiment](experiments/teardown/RESULTS.md) is complete. Rev 11 freezes [C’s specification](GATEWAY-C.md) for the candidate only. After material-change review the owner decides D1 privately. Only then move to D3–D7 and D10 in Gate B. Decide D10 before creating keys. D8 and D9 remain at phase 9.
 
 | Decision | Freeze record |
 | --- | --- |
-| D1, D3 | Pin the Windows launch mode, wrapper, service identities, permissions and retry owner for each component. |
+| D1 · Gate A | Decide the [proposed launch modes, wrappers, identities, permissions and recovery owners](WINDOWS-SERVICES.md) per component. |
+| D3 · Gate B | Confirm exact accounts and effective access, including parent directories and C’s protected state. Revisit D1 if its assumptions fail. |
 | D4 · Q6 | Define permitted traffic and required staging. Signing needs no network access. Q6 is answered under M9: a Tailscale-only trial comes first and rolls back on any coexistence conflict, including initial denial failing, either VPN failing before login or no recovery two minutes after link loss. No weakening existing protection. |
 | D5 | Specify enabled desktop, terminal and file privileges and session visibility. S7 fixed what ends a session on every channel: the gateway's limit, 30 minutes after sign-in. |
-| D6 · Q4 | Select the browser gateway, screened against the [gateway requirements](README.md#gateway-requirements) before D1 closes, with the exact local recovery method, DNS and certificate lifecycle. The route, the 30-minute deadline and the phone-only gateway sign-in are decided. Approve public certificate-name disclosure separately. |
+| D6 · Q4 | Select the browser gateway, screened against the [gateway requirements](README.md#gateway-requirements) before D1 closes, with the exact local recovery method, DNS and certificate lifecycle. The route, the 30-minute deadline and the phone-only gateway sign-in are decided. Define independent revocation without the phone and repair with the gateway stopped. Until both are resolved D6 stays open. Approve public certificate-name disclosure separately. |
 | D7 · Q5 | Define one device, initial denial, independent identity-provider access and the lost-phone procedure. At Gate B, verify fresh authentication from a separate trusted device without the phone. Keep live revocation tests for the authorised trials. |
 | D10 · Q7 | Name the encryption method, independent media, the licensed Windows guest's source, hypervisor, isolation, restore scope and cleanup. S8 already fixes the guest's scope. |
 
@@ -104,7 +105,7 @@ Use the frozen design only. For each phase specify environment, prerequisites, o
 
 Use a disposable Windows environment, test identities, synthetic files and an isolated test network for live routing tests. No production identity or access to the real PC. Keep the **T15 restore guest offline**, with no virtual network adapter or writable production shares. It cannot double as a connected copy of a restored system.
 
-Cover every ID in the [acceptance catalogue](README.md#acceptance-tests). Capture lab observations and target-PC obligations separately.
+Cover every ID in the [acceptance catalogue](README.md#acceptance-tests). Capture lab observations and target-PC obligations separately. Include [C’s pending cases](GATEWAY-TEST-PLAN.md#windows-lab-and-acceptance).
 
 | Tests | Evidence required before the change | Evidence reserved for the actual PC |
 | --- | --- | --- |

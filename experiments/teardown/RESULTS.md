@@ -83,14 +83,8 @@ Three shortcuts in `gateway.go` are fine for a short test and wrong for the gate
 
 ## Unverified here, for C's tests
 
-- Two requests on one phone connection, a stalled final flush, and an abort delayed past its handler [S7-10F, R10-KEEPALIVE-RACE].
-- Stalled uploads, chunked and with a declared length [R10-UPLOAD-READ].
-- A timer held past the deadline while an upgrade is released: no upgrade response, no payload, and proof that the request reached the gate [S7-10C].
-- New sign-ins and requests during shutdown, and every relay handler finished within the bound [S7-10G, R10-SHUTDOWN-RACE].
-- Close and reset compared on matching downloads and relays, if reset is wanted beyond relays [S7-10E].
-- Stronger measurements: the start, return, byte count and error of every write in each direction, close completion on both sides, a backpressure check that needs earlier progress and a write pending at the trigger, a pass rule with tight bounds that fails an unconfirmed stall, and a request with the old cookie refused after sign-out and replacement [S7-10A, S7-10B, S7-10D, R10-JUDGE-STRICTNESS].
-- A record of each run: toolchain, command, exit status and row count [S7-10I].
+The open cases moved to [C’s test plan](../../GATEWAY-TEST-PLAN.md#teardown-cases) with their [measurement requirements](../../GATEWAY-TEST-PLAN.md#how-to-judge-a-run). The [specification](../../GATEWAY-C.md#five-teardown-requirements) fixes the five requirements above.
 
 ## Still for the Windows lab
 
-Windows sockets and timers, Tailscale Serve, MeshCentral, real WebSocket traffic, the full 30-minute timescale, and whether revoking the phone in Tailscale ends streams within a minute. Final acceptance stays with T02, T05 and T12. D6 stays open until revocation without the phone is settled.
+See [Windows lab and acceptance](../../GATEWAY-TEST-PLAN.md#windows-lab-and-acceptance). All platform evidence remains pending.
