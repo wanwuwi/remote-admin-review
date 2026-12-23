@@ -7,7 +7,7 @@
 | Start here | Use it for |
 | --- | --- |
 | [Seven-step implementation board](IMPLEMENTATION.md) | Current step, decisions, lab and production gates, failure path and handover |
-| [Gateway C](GATEWAY-C.md) · [Test plan](GATEWAY-TEST-PLAN.md) | Fixed requirements for candidate C and the evidence still required |
+| [Gateway C](GATEWAY-C.md) · [Test plan](GATEWAY-TEST-PLAN.md) | Proposed requirements for candidate C and the evidence still required |
 | [Windows services](WINDOWS-SERVICES.md) | D1 proposal for review before Gate B |
 | [Gateway feasibility](GATEWAY-FEASIBILITY.md) | Rev 9's screening of gateway candidates against S7 and M3, its recommendation and what it means for D1 |
 | [Teardown experiment](experiments/teardown/RESULTS.md) | Rev 10's cloud run of the gateway's teardown against a cancellation-only control |
@@ -17,7 +17,7 @@
 | [Rev 6 at 289922a][base] | Unmodified review history, alternative designs, candidate JSON and original evidence |
 | [Contributing](CONTRIBUTING.md) · [Reviews](reviews/README.md) | How every change names its author and how a revision is reviewed before merging |
 
-**Status on 19 December 2026.** D0 and D2 are approved, reviews through Rev 10 have dispositions, and Q1–Q3 and Q6 are answered. D1, D3–D7 and D10 remain open. All T01–T20 remain pending. Rev 2 recorded no installed remote administration stack. These revisions are documentation only: nobody has inspected or changed the live host. Merging documentation is not consent to install, configure, enrol or expose a service.
+**Draft status on 23 December 2026.** D0 and D2 are approved, the Rev 11 findings have corrections proposed for independent recheck, and Q1–Q3 and Q6 are answered. D1, D3–D7 and D10 remain open. All T01–T20 remain pending. Rev 2 recorded no installed remote administration stack. These revisions are documentation only: nobody has inspected or changed the live host. Merging documentation is not consent to install, configure, enrol or expose a service.
 
 ## Scope and constraints
 
@@ -96,7 +96,7 @@ flowchart TD
 
 ### Gateway requirements
 
-S7 and M3 apply to every candidate. [Screening](GATEWAY-FEASIBILITY.md) is complete. [C’s specification](GATEWAY-C.md) fixes its behaviour, including the five teardown rules. [C’s test plan](GATEWAY-TEST-PLAN.md) defines outstanding evidence. Selection remains open under D6.
+S7 and M3 apply to every candidate. [Screening](GATEWAY-FEASIBILITY.md) is complete. [C’s specification](GATEWAY-C.md) proposes its behaviour, including the five teardown rules. [C’s test plan](GATEWAY-TEST-PLAN.md) defines outstanding evidence. Selection remains open under D6.
 
 **Session deadline (S7).** On the phone entry the gateway must:
 
@@ -219,7 +219,7 @@ These ten phases define the **technical sequence**. The [whiteboard workflow](IM
 | T11 | Request maintenance during a delayed restart. Check an intentional VPN disconnect and disabled service. | No unsolicited restart through the longest pending delay, two applicable monitoring intervals and reboot. No unrelated mappings lost. Restore only on explicit local approval. |
 | T12 | With a session open, revoke the test phone from a different trusted device. Separately exercise local emergency isolation with a pending retry. Test early revocation separately from the 30-minute deadline. | Live control, including open relays, ends and a fresh login fails at both layers. Measure each separately against the one-minute target. Verify denial after reboot. Keep access off until the owner reauthorises it. |
 | T13 | Simulate repeated failures without corrupting production. Rehearse loss of the only phone, including local recovery without it. | Recovery reaches its cap and alerts if enabled. The owner can revoke access, recover MFA for both layers from a separate trusted device, and use local recovery with offline codes. |
-| T14 | Stop writes, encrypt the snapshot and reopen with independent recovery material. Check automatic backup behaviour over 24 hours. | Complete, readable snapshot including keys and stored files. No plaintext automatic ZIP or unprotected staging copy. |
+| T14 | Stop writes, verify clean stops of Gateway C and MeshCentral with no surviving writer, encrypt the snapshot and reopen with independent recovery material. Check automatic backup behaviour over 24 hours. | Complete, readable snapshot including keys and stored files. No plaintext automatic ZIP or unprotected staging copy. |
 | T15 | Restore in the approved disconnected guest. Compare identities, accounts, records, authentication and one harmless file. | Complete agreed platform checks. No production contact, live-file change, writable shared path or retained duplicate identity. |
 | T16 | Test each display, input, lock screen, terminal identity and a harmless file round-trip. Repeat after display sleep. | Both displays work individually. Actual terminal rights are recorded. The returned file hash matches. No UAC protections changed. |
 | T17 | Test mobile data with Wi-Fi off, VPN-off denial and return from 30 seconds in aeroplane mode. Repeat with UDP restricted. | No access without VPN. Fresh access recovers, aiming for one minute. Record actual relay and timing. |
@@ -261,7 +261,7 @@ Keep an offline copy away from both the PC and the phone. Never rely on commands
 
 **Proposed schedule.** Create the first encrypted backup after local enrolment, before remote access. Refresh it after identity, configuration or version changes, before upgrades and at least monthly while in use. Keep two recoverable generations on separate media, one disconnected. Practise a restore at handover and after material changes. The owner can adjust this schedule under D10.
 
-- Enter local maintenance, stop writes and verify a clean server stop. Capture `meshcentral-data`, `meshcentral-files`, any external database if later introduced, version and dependency records, both wrapper definitions, gateway policy, gateway account and MFA material, protected replay and lockout state, recovery certificate material, and the sanitised project source. Record explicitly if a folder is empty. Keep archives and live secrets outside the source repository. [MeshCentral backup guidance][mc-guide]
+- Enter local maintenance, stop writes and verify clean stops of both Gateway C and MeshCentral. Abort capture if either stop is incomplete or a writer survives. Capture `meshcentral-data`, `meshcentral-files`, any external database if later introduced, version and dependency records, both wrapper definitions, gateway policy, gateway account and MFA material, protected replay and lockout state, recovery certificate material, and the sanitised project source. Record explicitly if a folder is empty. Keep archives and live secrets outside the source repository. [MeshCentral backup guidance][mc-guide]
 - Encrypt directly to protected storage using the D10 choice. Verify the archive and check that an unauthorised reader cannot list filenames. Keep the passphrase off the archive device. [7-Zip format][zip] · [VeraCrypt volumes][vc]
 - Test in a disposable machine or VM with networking disconnected, no shared writable production paths, no VPN enrolment, no live agent and no outbound notifications. Stage trusted packages first. Check absolute paths, scheduled jobs, update settings and logging destinations before startup. Use a restricted encrypted workspace and destroy the disposable copy after T15. If unavailable, mark full restore **BLOCKED**. Checking an archive proves readability only.
 - For a real rebuild, isolate first, restore approved components and permissions, verify server identity and accounts, then reconnect the agent and enrol the VPN separately. Do not restore old access grants or revoked credentials blindly. Replace C’s credentials and invalidate stale state under the [restore rule](WINDOWS-SERVICES.md#authentication-state). Repeat local and phone tests before enabling recovery.
@@ -312,7 +312,7 @@ Static reading of the MeshCentral 1.3.2 package and cookie-session 2.1.1 on 17 D
 
 ## Next review
 
-General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 was the first, reviewed for gateway feasibility only, and its reviews are folded in. Rev 10, the cloud teardown experiment, was reviewed as feasibility evidence only, and its reviews are folded in. Rev 11 review covers only C’s contract, outstanding tests and proposed D1 service arrangements. Then [decide D1](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
+General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 was the first, reviewed for gateway feasibility only, and its reviews are folded in. Rev 10, the cloud teardown experiment, was reviewed as feasibility evidence only, and its reviews are folded in. Rev 11 review covers only C’s contract, outstanding tests and proposed D1 service arrangements. Recheck the corrections and verify native service recovery assumptions before the owner can [decide D1](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
 
 [base]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md
 [answers]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md#decisions

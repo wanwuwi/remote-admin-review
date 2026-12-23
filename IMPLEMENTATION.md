@@ -4,9 +4,9 @@
 
 **Design freeze pending · Runbook not started · Production changes not approved**
 
-[Step 2](#2-approve-the-design) is at Gate A. Review [C’s fixed requirements](GATEWAY-C.md), [outstanding tests](GATEWAY-TEST-PLAN.md) and [D1](WINDOWS-SERVICES.md). No PC change is required.
+[Step 2](#2-approve-the-design) is at Gate A. Review [C’s proposed requirements](GATEWAY-C.md), [outstanding tests](GATEWAY-TEST-PLAN.md) and [D1](WINDOWS-SERVICES.md). No PC change is required.
 
-[Gateway feasibility, Rev 9](GATEWAY-FEASIBILITY.md) · [Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Rev 8 and Rev 9 reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
+[Gateway feasibility, Rev 9](GATEWAY-FEASIBILITY.md) · [Rev 7 final review, before step 1](FINAL-REVIEW.md) · [Revision reviews](reviews/) · [Design and T01–T20](README.md) · [Decision and evidence forms](#private-records)
 
 This is the versioned companion to the whiteboard *After the review: the path to go-live*, read on 16 December 2026 and updated on 17 December 2026. The seven steps below follow the board. Step 1 is done, and yellow marks the current step. The ten [engineering phases](README.md#phases) describe the work inside those steps. They are separate numbering systems.
 
@@ -73,7 +73,7 @@ This step reconciled the [Rev 4 proposals][rev4], [Rev 5 owner answers][rev5], [
 
 *Close the review on paper · Engineering phases 1–2 · Owner signs*
 
-D0 and D2 stand. Rev 9 screened candidates. The [Rev 10 experiment](experiments/teardown/RESULTS.md) is complete. Rev 11 freezes [C’s specification](GATEWAY-C.md) for the candidate only. After material-change review the owner decides D1 privately. Only then move to D3–D7 and D10 in Gate B. Decide D10 before creating keys. D8 and D9 remain at phase 9.
+D0 and D2 stand. Rev 9 screened candidates. The [Rev 10 experiment](experiments/teardown/RESULTS.md) is complete. Rev 11 proposes [C’s specification](GATEWAY-C.md) for the candidate only. After independent recheck and verification of native recovery assumptions, the owner decides D1 privately. Only then move to D3–D7 and D10 in Gate B. Decide D10 before creating keys. D8 and D9 remain at phase 9.
 
 | Decision | Freeze record |
 | --- | --- |
