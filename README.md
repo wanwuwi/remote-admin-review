@@ -1,21 +1,23 @@
 # Remote administration from a phone
 
-**Revision 10 · Teardown experiment, reviewed and corrected · Windows, MeshCentral and private Tailscale Serve**
+**Revision 11 · Gateway C specification and proposed Windows service model**
 
-**Step 1 is closed.** On 17 December 2026 the owner accepted every review finding as Rev 7 recommended. The next action is [step 2](IMPLEMENTATION.md#2-approve-the-design): screen gateway candidates against the [gateway requirements](#gateway-requirements), close D1, then select one under D6 and settle the rest of D3–D7 and D10. The [gateway feasibility note](GATEWAY-FEASIBILITY.md) records that screening, reviewed and corrected. Runbook writing comes after design approval. No deployment is authorised.
+**Step 2 · Gate A is open.** The [screening](GATEWAY-FEASIBILITY.md) and [teardown experiment](experiments/teardown/RESULTS.md) are complete. Review the material changes below, then decide D1 privately. The full design, implementation, deployment and runbook remain pending.
 
 | Start here | Use it for |
 | --- | --- |
 | [Seven-step implementation board](IMPLEMENTATION.md) | Current step, decisions, lab and production gates, failure path and handover |
+| [Gateway C](GATEWAY-C.md) · [Test plan](GATEWAY-TEST-PLAN.md) | Proposed requirements for candidate C and the evidence still required |
+| [Windows services](WINDOWS-SERVICES.md) | D1 proposal for review before Gate B |
 | [Gateway feasibility](GATEWAY-FEASIBILITY.md) | Rev 9's screening of gateway candidates against S7 and M3, its recommendation and what it means for D1 |
 | [Teardown experiment](experiments/teardown/RESULTS.md) | Rev 10's cloud run of the gateway's teardown against a cancellation-only control |
-| [Rev 7 final review](FINAL-REVIEW.md) · [Rev 8 and Rev 9 reviews](reviews/) | Rev 7's review from before step 1, kept unchanged, and the reviews of Rev 8 and Rev 9 |
+| [Rev 7 final review](FINAL-REVIEW.md) · [Review files](reviews/) | Historical evidence and subsequent reviews |
 | [Decisions](#decisions) · [Routes](#connection-design) · [Phases](#phases) · [Tests](#acceptance-tests) | Proposed design to freeze, subject to the owner's decisions |
 | [Phone](#phone-guide) · [Cut-off](#emergency-access-cut-off) · [Restore](#backup-and-restore) | Outcomes the private runbook must cover |
 | [Rev 6 at 289922a][base] | Unmodified review history, alternative designs, candidate JSON and original evidence |
 | [Contributing](CONTRIBUTING.md) · [Reviews](reviews/README.md) | How every change names its author and how a revision is reviewed before merging |
 
-**Status on 17 December 2026.** D0 and D2 are approved, every review finding has a decision, and Q1–Q3 and Q6 are answered. D1, D3–D7 and D10 remain open. All T01–T20 remain pending. Rev 2 recorded no installed remote administration stack. These revisions are documentation only: nobody has inspected or changed the live host. Merging documentation is not consent to install, configure, enrol or expose a service.
+**Draft status on 23 December 2026.** D0 and D2 are approved, the Rev 11 findings have corrections proposed for independent recheck, and Q1–Q3 and Q6 are answered. D1, D3–D7 and D10 remain open. All T01–T20 remain pending. Rev 2 recorded no installed remote administration stack. These revisions are documentation only: nobody has inspected or changed the live host. Merging documentation is not consent to install, configure, enrol or expose a service.
 
 ## Scope and constraints
 
@@ -41,12 +43,12 @@ The owner records the choice, date, evidence, scope and rollback under the origi
 | Gate and ID | Decision | Status or recommendation |
 | --- | --- | --- |
 | A · D0 | Project records | **Approved.** Operational project private, separate redacted review history here. |
-| A · D1 | Windows service | Evaluate stable [WinSW 2.15.0][stable], one pinned wrapper and explicit parent launch mode. Define a separate recovery owner for the proposed web gateway. Rev 9 sets out [what the recommended gateway means for D1](GATEWAY-FEASIBILITY.md#what-c-means-for-d1). |
+| A · D1 | Windows service | Review the [component and recovery proposal](WINDOWS-SERVICES.md) covering [WinSW 2.15.0][stable], native services and their separate permissions. Decision pending. |
 | A · D2 | Private network | **Approved 16 December 2026.** Tailscale Personal with private Serve. Test independent revocation and UDP-restricted networks. Do not reopen the WireGuard branch. |
 | B · D3 | Identities | Test a restricted virtual service account for the server, a separate restricted gateway identity and a privileged Windows agent. Record exact file access. |
 | B · D4 | Traffic and existing VPN | Lock down the complete policy before enrolment. Keep the existing VPN protections. **Q6 answered under M9:** the first PC change is a Tailscale-only trial with no admin route. Roll it back on any coexistence conflict: initial denial failing, the existing VPN losing any protection, either VPN failing before login, or connectivity not recovering two minutes after the link drops. Keep local use only until an alternative is approved. Record the staging traffic separately. Signing needs no network access. |
 | B · D5 | Remote authority | Decide which features remain continuously enabled and how local users see sessions. **Set by S7:** the gateway ends every control and data channel 1,800 seconds after its MFA, and at once on logout or revocation. Confirm terminal identity and privilege. |
-| B · D6 | Browser trust | **Route chosen under M3:** Q4 option A, with the gateway's own sign-in on the phone entry only. Screen candidates against the [gateway requirements](#gateway-requirements) before D1 closes, then select one here with its local recovery origin and certificate lifecycle. Rev 9's [screening](GATEWAY-FEASIBILITY.md) found that no screened off-the-shelf option demonstrated S7 on Windows. It keeps a minimal gateway as the provisional choice, to be tested for teardown first, and leaves revocation without the phone to be settled here. D6 stays open until it is. Approve a non-identifying device name before [public certificate logging][ts-https]. |
+| B · D6 | Browser trust | Retain Q4 option A, with the gateway sign-in on the phone entry only. Select the gateway after D1. [C](GATEWAY-C.md) is provisional. Settle independent revocation without the phone, console repair with the gateway down, the recovery origin and certificate lifecycle. Keep D6 open until then. Approve a non-identifying device name before [public certificate logging][ts-https]. |
 | B · D7 | Device and revocation | One untagged phone, private TCP 443 only. Require independent identity-provider access and both live and new session denial. |
 | C · D8 | Power | Try existing display and sleep behaviour first. Change one setting only for a demonstrated need. |
 | C · D9 | Power restoration | Optional. Check the recovery key without the phone and prior firmware setting. No weakening disk protection. |
@@ -58,7 +60,7 @@ The owner records the choice, date, evidence, scope and rollback under the origi
 
 **Still open.** Q4 has its route but not its product: the gateway and its session control are chosen under D6. [Q5 and Q7](FINAL-REVIEW.md#open-questions-for-the-owner) cover non-phone authentication and the lab's hypervisor, guest licence, isolation and media. Record only redacted outcomes in review material.
 
-**Order.** Screen gateway candidates against S7 and M3, close Gate A, then select the gateway under D6 in Gate B. Resolve D10 before freeze. Leave D8 and D9 until phase 9 unless requested earlier.
+**Order.** Screening is complete. Close Gate A before Gate B (D3–D7 plus D10). D10 must precede key creation. Leave D8 and D9 until phase 9 unless requested earlier.
 
 ## Connection design
 
@@ -94,7 +96,7 @@ flowchart TD
 
 ### Gateway requirements
 
-S7 and M3 fix what the gateway selected under D6 must do. Screen every candidate against these rules before D1 closes, and select one under D6 afterwards. The [gateway feasibility note](GATEWAY-FEASIBILITY.md) records that screening.
+S7 and M3 apply to every candidate. [Screening](GATEWAY-FEASIBILITY.md) is complete. [C’s specification](GATEWAY-C.md) proposes its behaviour, including the five teardown rules. [C’s test plan](GATEWAY-TEST-PLAN.md) defines outstanding evidence. Selection remains open under D6.
 
 **Session deadline (S7).** On the phone entry the gateway must:
 
@@ -148,7 +150,7 @@ The [Rev 6 example][oldjson] is retained for comparison only. It has no gateway 
 
 | Area | Restriction |
 | --- | --- |
-| Application directory | Secure the root before creating secrets. Keep executables, wrapper XML, Node dependencies and reviewed configuration administrator-controlled. Allow service writes only where necessary for data, files and its own logs. Check effective rights on files and parent folders, including rights to delete or replace configuration. |
+| Application directory | Secure the root before creating secrets. Keep executables, wrapper XML, Node dependencies and reviewed configuration administrator-controlled. Allow service writes only where necessary for its own data, files, logs and [protected gateway state](WINDOWS-SERVICES.md#authentication-state). Check effective rights on files and parent folders, including rights to delete or replace configuration. |
 | Operations directory | Protect the root, scripts, maintenance controls and task configuration from changes by standard users or the web service. Separate application logs from supervisor state. A writable application log directory must never supply executable code or control flags. |
 | Local source repository | Keep only reviewed templates, scripts, documentation, dependency locks and redacted test evidence. Never run a privileged task from a user-writable checkout. Inspect the full staged diff and untracked files before committing. |
 | Private records | Keep live names, addresses, fingerprints, enrolment files, passwords, recovery codes, keys, archives and raw logs out of Git, chat and the review copy. Store secrets in a password manager or offline. |
@@ -166,7 +168,7 @@ The [Rev 6 example][oldjson] is retained for comparison only. It has no gateway 
 | Emergency isolation | Owner or pre-authorised local operator | Contain first. Disable recovery, withdraw the route and stop the project services, including the gateway. Stay off through reboot. |
 | Maintenance or disabled service | Local operator | Stop recovery before planned work. Drain any queued restart. A marker alone cannot disable Windows service recovery. Restore only previously enabled components after local verification. |
 | Intentional VPN disconnect, expired key, approval required or revocation | Owner | Record the state. Never reconnect, approve a node, change security settings or reauthenticate automatically. If intent is unclear, leave the route off. |
-| Unexpected process exit | Service Control Manager (SCM) | Proposed actions are restart after 10 seconds, restart after 30 seconds, then take no action. Verify the actual stored actions and reset interval. A repeat of the last restart action can otherwise continue indefinitely. |
+| Unexpected process exit | Service Control Manager (SCM) | Follow the proposed [per-service limits](WINDOWS-SERVICES.md#failure-and-stop-behaviour). Check stored actions and reset interval for each. |
 | Server hang with process still present | Optional watchdog | Confirm failure twice, separate from startup and maintenance. Recover only the affected local component. Stop after the approved retry budget. |
 | Internet or VPN provider outage | VPN client | Let normal reconnection work when connectivity returns. A healthy local server and agent should stay up. No restart loop. |
 
@@ -217,7 +219,7 @@ These ten phases define the **technical sequence**. The [whiteboard workflow](IM
 | T11 | Request maintenance during a delayed restart. Check an intentional VPN disconnect and disabled service. | No unsolicited restart through the longest pending delay, two applicable monitoring intervals and reboot. No unrelated mappings lost. Restore only on explicit local approval. |
 | T12 | With a session open, revoke the test phone from a different trusted device. Separately exercise local emergency isolation with a pending retry. Test early revocation separately from the 30-minute deadline. | Live control, including open relays, ends and a fresh login fails at both layers. Measure each separately against the one-minute target. Verify denial after reboot. Keep access off until the owner reauthorises it. |
 | T13 | Simulate repeated failures without corrupting production. Rehearse loss of the only phone, including local recovery without it. | Recovery reaches its cap and alerts if enabled. The owner can revoke access, recover MFA for both layers from a separate trusted device, and use local recovery with offline codes. |
-| T14 | Stop writes, encrypt the snapshot and reopen with independent recovery material. Check automatic backup behaviour over 24 hours. | Complete, readable snapshot including keys and stored files. No plaintext automatic ZIP or unprotected staging copy. |
+| T14 | Stop writes, verify clean stops of Gateway C and MeshCentral with no surviving writer, encrypt the snapshot and reopen with independent recovery material. Check automatic backup behaviour over 24 hours. | Complete, readable snapshot including keys and stored files. No plaintext automatic ZIP or unprotected staging copy. |
 | T15 | Restore in the approved disconnected guest. Compare identities, accounts, records, authentication and one harmless file. | Complete agreed platform checks. No production contact, live-file change, writable shared path or retained duplicate identity. |
 | T16 | Test each display, input, lock screen, terminal identity and a harmless file round-trip. Repeat after display sleep. | Both displays work individually. Actual terminal rights are recorded. The returned file hash matches. No UAC protections changed. |
 | T17 | Test mobile data with Wi-Fi off, VPN-off denial and return from 30 seconds in aeroplane mode. Repeat with UDP restricted. | No access without VPN. Fresh access recovers, aiming for one minute. Record actual relay and timing. |
@@ -249,7 +251,7 @@ If the page fails, check VPN status, key expiry, the saved name and the PC’s p
 
 Keep an offline copy away from both the PC and the phone. Never rely on commands completing inside the session being terminated.
 
-1. **Lost phone.** From an independent trusted device, remove the phone from [Machines][machines], withdraw its grant, revoke its gateway sessions and secure the identity provider. As soon as someone can reach the PC, run the local cut-off (M5): disable retries, withdraw the project route, and stop the gateway, server and agent. Check that live control ends and fresh access fails at both layers, including after a reboot. Record containment as unverified until that is confirmed. If the service is [unavailable][ts-outage] or the result cannot be confirmed, assume access may still be live and arrange on-site isolation.
+1. **Lost phone.** From an independent trusted device, remove the phone from [Machines][machines], withdraw its grant, and secure the identity provider. Independent gateway revocation is required but unresolved under D6. Do not assume remote removal has ended a live session. As soon as someone can reach the PC, run the local cut-off (M5): disable retries, withdraw the project route, and stop the gateway, server and agent. Check that live control ends and fresh access fails at both layers, including after a reboot. Record containment as unverified until that is confirmed. If the service is [unavailable][ts-outage] or the result cannot be confirmed, assume access may still be live and arrange on-site isolation.
 2. **Suspected host compromise.** Isolate the PC from all networks immediately where safe. Keep it powered and preserve evidence. Disable project recovery, stop and disable the server, gateway and agent and verify their processes have ended. Withdraw the mapping while the daemon is available, before any authorised VPN shutdown. Containment takes priority if the daemon is unavailable. Do not depend on a remote session.
 3. **Planned withdrawal.** Use the recorded, project-specific [Serve off operation][ts-serve-cli]. A global reset or node-wide disconnect affects unrelated services. Verify the prior route inventory, pending restart delays and denial through reboot.
 4. **Before restoring access.** From a trusted environment, inspect devices, grants, logins and file activity. Revoke gateway and MeshCentral sessions and tokens, rotate affected credentials at both layers and replace exposed TOTP seeds and recovery codes. A service restart alone does not prove old sessions are invalid. If privileged access may have been abused, keep the PC isolated pending a trusted rebuild or investigation.
@@ -259,10 +261,10 @@ Keep an offline copy away from both the PC and the phone. Never rely on commands
 
 **Proposed schedule.** Create the first encrypted backup after local enrolment, before remote access. Refresh it after identity, configuration or version changes, before upgrades and at least monthly while in use. Keep two recoverable generations on separate media, one disconnected. Practise a restore at handover and after material changes. The owner can adjust this schedule under D10.
 
-- Enter local maintenance, stop writes and verify a clean server stop. Capture `meshcentral-data`, `meshcentral-files`, any external database if later introduced, version and dependency records, the wrapper definition, gateway policy, gateway account and MFA material, and recovery certificate material, and the sanitised project source. Record explicitly if a folder is empty. Keep archives and live secrets outside the source repository. [MeshCentral backup guidance][mc-guide]
+- Enter local maintenance, stop writes and verify clean stops of both Gateway C and MeshCentral. Abort capture if either stop is incomplete or a writer survives. Capture `meshcentral-data`, `meshcentral-files`, any external database if later introduced, version and dependency records, both wrapper definitions, gateway policy, gateway account and MFA material, protected replay and lockout state, recovery certificate material, and the sanitised project source. Record explicitly if a folder is empty. Keep archives and live secrets outside the source repository. [MeshCentral backup guidance][mc-guide]
 - Encrypt directly to protected storage using the D10 choice. Verify the archive and check that an unauthorised reader cannot list filenames. Keep the passphrase off the archive device. [7-Zip format][zip] · [VeraCrypt volumes][vc]
 - Test in a disposable machine or VM with networking disconnected, no shared writable production paths, no VPN enrolment, no live agent and no outbound notifications. Stage trusted packages first. Check absolute paths, scheduled jobs, update settings and logging destinations before startup. Use a restricted encrypted workspace and destroy the disposable copy after T15. If unavailable, mark full restore **BLOCKED**. Checking an archive proves readability only.
-- For a real rebuild, isolate first, restore approved components and permissions, verify server identity and accounts, then reconnect the agent and enrol the VPN separately. Do not restore old access grants or revoked credentials blindly. Repeat local and phone tests before enabling recovery.
+- For a real rebuild, isolate first, restore approved components and permissions, verify server identity and accounts, then reconnect the agent and enrol the VPN separately. Do not restore old access grants or revoked credentials blindly. Replace C’s credentials and invalidate stale state under the [restore rule](WINDOWS-SERVICES.md#authentication-state). Repeat local and phone tests before enabling recovery.
 
 **Rollback and removal.** If a trial fails, close the new route first. Restore the last known-good combination of software, configuration and compatible data while isolated. Remove only project-owned tasks, services, rules and settings by recorded identity. Restore each changed value from its saved prior state, subject to the owner’s review of any previously unsafe rule. Never delete a shared policy tree, remove an unrelated VPN installation or erase the last good backup. Recheck T03 and T06.
 
@@ -310,7 +312,7 @@ Static reading of the MeshCentral 1.3.2 package and cookie-session 2.1.1 on 17 D
 
 ## Next review
 
-General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 was the first, reviewed for gateway feasibility only, and its reviews are folded in. Rev 10, the cloud teardown experiment, was reviewed as feasibility evidence only, and its reviews are folded in. Next, [approve and freeze the design](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
+General design review ends with Rev 8. Later reviews cover only gateway feasibility against S7 and M3, the runbook, rehearsal results and material changes, each under [the review process](CONTRIBUTING.md#how-a-revision-is-reviewed). Rev 9 was the first, reviewed for gateway feasibility only, and its reviews are folded in. Rev 10, the cloud teardown experiment, was reviewed as feasibility evidence only, and its reviews are folded in. Rev 11 review covers only C’s contract, outstanding tests and proposed D1 service arrangements. Recheck the corrections and verify native service recovery assumptions before the owner can [decide D1](IMPLEMENTATION.md#2-approve-the-design). Reopen design only for a failed assumption, new evidence, changed scope or an unresolved mandatory control.
 
 [base]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md
 [answers]: https://github.com/wanwuwi/remote-admin-review/blob/289922a10cffbdf300c377e37410b32d333c575c/README.md#decisions

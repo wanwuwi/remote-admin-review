@@ -2,6 +2,8 @@
 
 **Revision 9 · Reviewed and corrected · Desk research only**
 
+**Historical screening.** The experiment proposed here is complete. For current requirements use [Gateway C](GATEWAY-C.md), the [test plan](GATEWAY-TEST-PLAN.md) and [D1 proposal](WINDOWS-SERVICES.md). These take precedence over the provisional steps below.
+
 This note screens gateway candidates against the [gateway requirements](README.md#gateway-requirements) set by S7 and M3, as [step 2](IMPLEMENTATION.md#2-approve-the-design) requires before D1 closes and D6 selects a gateway. It records read-only research of 17 December 2026, corrected after the two [Rev 9 reviews](reviews/). Nothing was installed, built, configured or run, and no PC was inspected or changed. Evidence that only a build or the lab can give is left to the tests named in each row.
 
 ## Answer
